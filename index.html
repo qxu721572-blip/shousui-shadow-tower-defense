@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Shou Sui: Shadow Tower Defense</title>
-<meta name="claude:search" content="Shou Sui is a 3D shadow tower defense game built with three.js. The towers are red paper-cuts that never attack; you move a single lantern so their shadows on the snow strike the spirits creeping in on Chinese New Year's Eve. English edition.">
+<meta name="description" content="Shou Sui is a 3D shadow tower defense game built with three.js. The towers are red paper-cuts that never attack; you move a single lantern so their shadows on the snow strike the spirits creeping in on Chinese New Year's Eve. Fold and cut your own paper-cut, and its shadow is exactly the shape you cut.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <style>
+@font-face{font-family:SSLatin;src:url(lib/latin.woff2) format('woff2');font-weight:400 700}
 @font-face{font-family:SSTitle;src:url(lib/title.woff2) format('woff2')}
 @font-face{font-family:SSText;src:url(lib/text.woff2) format('woff2')}
-@font-face{font-family:SSLatin;src:url(lib/latin.woff2) format('woff2');font-weight:400 700}
-:root{color-scheme:dark;--night:#0a1130;--ink:#12121f;--wood:#4b231a;--wood2:#6b3425;--lac:#a8241a;--lit:#ffdf9e;--gold:#e8b75a;--snow:#e8eefc;--dim:#a9b4d6;--p:clamp(38px,min(9.8vw,12.2vh),92px)}
+:root{color-scheme:dark;--title:SSTitle;--night:#0a1130;--ink:#12121f;--wood:#4b231a;--wood2:#6b3425;--lac:#a8241a;--lit:#ffdf9e;--gold:#e8b75a;--snow:#e8eefc;--dim:#a9b4d6;--p:clamp(34px,min(8.7vw,12.2vh),92px)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden;background:var(--night);color:var(--snow);font:16px/1.6 SSText,"LXGW WenKai","KaiTi","STKaiti",serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
@@ -21,12 +21,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--lit);outline-of
 </style>
 </head>
 <body data-s="load">
-<canvas id="c" aria-label="A snowy courtyard at night"></canvas>
-<div id="load"><b>守岁</b><p>Cutting paper, gluing lanterns…</p></div>
+<canvas id="c" aria-label="雪夜小院" data-en-label="A snowy courtyard at night"></canvas>
+<div id="load"><b data-en="Shou Sui">守岁</b><p data-en="Cutting paper, gluing lanterns…">正在剪纸、糊灯</p></div>
 
 <style>
 #load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--night);z-index:90;padding:24px}
-#load b{font:400 96px/1 SSLatin,SSTitle,"KaiTi",serif;color:#e5402c}#load p{color:var(--dim);margin-top:14px}
+#load b{font:400 96px/1 var(--title),"KaiTi",serif;color:#e5402c}#load p{color:var(--dim);margin-top:14px}
 #hud{position:fixed;inset:0;pointer-events:none;z-index:10;transition:opacity .4s}
 #hud button,#hud input{pointer-events:auto}
 body[data-s=title] #hud,body[data-s=load] #hud,body[data-s=dawn] #hud,body[data-s=lost] #hud{opacity:0;visibility:hidden}
@@ -44,9 +44,9 @@ body[data-s=title] #hud,body[data-s=load] #hud,body[data-s=dawn] #hud,body[data-
 #tr button:hover{background:#1b2658}#tr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #snd.mut{color:#6a76a3}#snd.mut .wv{display:none}#fol.on{background:var(--lac)}
 #boss{position:absolute;left:50%;top:62px;transform:translateX(-50%);width:min(520px,60vw);display:flex;gap:12px;align-items:center}
-#boss b{font:400 26px/1 SSLatin,SSTitle,serif;color:#ff8c6a;white-space:nowrap}#boss div{flex:1;height:10px;background:#0009;border-radius:2px;overflow:hidden}#bb{display:block;height:100%;background:linear-gradient(90deg,#c9301e,#ffb14a);transition:width .15s}
-#ev{position:absolute;left:16px;top:56px;max-width:min(330px,60vw);background:#0a1130d0;border-left:0;border-radius:4px;padding:5px 12px 6px;font-size:15px;line-height:1.45}#ev b{font:400 23px/1.25 SSLatin,SSTitle,serif;color:#ffcf7a;display:block}#ev span{color:var(--snow)}
-#chain{position:absolute;left:0;top:0;font:400 30px/1 SSLatin,SSTitle,serif;color:#fff0c8;text-shadow:0 0 12px #ff7a2a,0 2px 4px #000;white-space:nowrap}
+#boss b{font:400 26px/1 var(--title),serif;color:#ff8c6a;white-space:nowrap}#boss div{flex:1;height:10px;background:#0009;border-radius:2px;overflow:hidden}#bb{display:block;height:100%;background:linear-gradient(90deg,#c9301e,#ffb14a);transition:width .15s}
+#ev{position:absolute;left:16px;top:56px;max-width:min(330px,60vw);background:#0a1130d0;border-left:0;border-radius:4px;padding:5px 12px 6px;font-size:15px;line-height:1.45}#ev b{font:400 23px/1.25 var(--title),serif;color:#ffcf7a;display:block}#ev span{color:var(--snow)}
+#chain{position:absolute;left:0;top:0;font:400 30px/1 var(--title),serif;color:#fff0c8;text-shadow:0 0 12px #ff7a2a,0 2px 4px #000;white-space:nowrap}
 /* 灯高 */
 #ht{position:absolute;right:14px;top:50%;height:min(38vh,300px);transform:translateY(-56%);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--dim);font-size:14px;text-shadow:0 1px 4px #000}
 #hs{writing-mode:vertical-lr;direction:rtl;appearance:none;-webkit-appearance:none;flex:1;width:44px;background:none;cursor:grab;min-height:0}
@@ -57,20 +57,21 @@ body[data-s=title] #hud,body[data-s=load] #hud,body[data-s=dawn] #hud,body[data-
 </style>
 <div id="hud">
   <div id="tl">
-    <span id="lifeb" title="Sleep: when it reaches zero, the child wakes up"><svg class="ic" viewBox="0 0 24 24"><path fill="#ffdf9e" d="M20.500 14.800A9 9 0 1 1 10.300 3.200a7.200 7.200 0 0 0 10.200 11.600Z"/><path fill="none" stroke="#ffdf9e" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" d="M15 3.500h4.200L15 8.500h4.200"/></svg><b id="life" style="font-weight:400">20</b></span>
-    <span title="Coins"><svg class="ic" viewBox="0 0 24 24"><path fill="#e8b75a" fill-rule="evenodd" d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21Zm-3.4 7h6.800v7H8.600z"/><path fill="none" stroke="#8a5a1c" stroke-width="1.100" d="M12 3.600a8.400 8.400 0 1 0 0 16.800 8.400 8.400 0 0 0 0-16.800Z"/></svg><b id="coin" style="font-weight:400">0</b></span>
-    <span id="pack" title="Red Envelope: opens by itself when a Sui reaches the door and pushes them all back"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="2.500" width="14" height="19" rx="2" fill="#d5301f"/><path d="M5 5.500c4 4.500 10 4.500 14 0" fill="none" stroke="#e8b75a" stroke-width="1.400"/><circle cx="12" cy="9.600" r="2.500" fill="#e8b75a"/></svg><b id="packn" style="font-weight:400">1</b></span>
+    <span id="lifeb" title="安眠：归零时孩子会惊醒" data-en-title="Sleep: when it reaches zero, the child wakes up"><svg class="ic" viewBox="0 0 24 24"><path fill="#ffdf9e" d="M20.500 14.800A9 9 0 1 1 10.300 3.200a7.200 7.200 0 0 0 10.200 11.600Z"/><path fill="none" stroke="#ffdf9e" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" d="M15 3.500h4.200L15 8.500h4.200"/></svg><b id="life" style="font-weight:400">20</b></span>
+    <span title="铜钱" data-en-title="Coins"><svg class="ic" viewBox="0 0 24 24"><path fill="#e8b75a" fill-rule="evenodd" d="M12 1.5a10.5 10.5 0 1 0 0 21 10.5 10.5 0 0 0 0-21Zm-3.4 7h6.800v7H8.600z"/><path fill="none" stroke="#8a5a1c" stroke-width="1.100" d="M12 3.600a8.400 8.400 0 1 0 0 16.800 8.400 8.400 0 0 0 0-16.800Z"/></svg><b id="coin" style="font-weight:400">0</b></span>
+    <span id="pack" title="压祟包：祟闯到门口时自动打开，把它们推回去" data-en-title="Red Envelope: opens by itself when a Sui reaches the door and pushes them all back"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="2.500" width="14" height="19" rx="2" fill="#d5301f"/><path d="M5 5.500c4 4.500 10 4.500 14 0" fill="none" stroke="#e8b75a" stroke-width="1.400"/><circle cx="12" cy="9.600" r="2.500" fill="#e8b75a"/></svg><b id="packn" style="font-weight:400">1</b></span>
   </div>
-  <div id="geng" aria-label="Night watches"></div><div id="endl" hidden></div><div id="ev" hidden role="status"></div><div id="chain" hidden></div>
+  <div id="geng" aria-label="更数" data-en-label="Night watches"></div><div id="endl" hidden></div><div id="ev" hidden role="status"></div><div id="chain" hidden></div>
   <div id="tr">
-    <button id="spd" aria-label="Speed" title="Speed (X)">1×</button>
-    <button id="fol" aria-label="Lantern follows cursor" title="Lantern follows cursor (F)"><svg viewBox="0 0 24 24"><path d="M5 3l6 15 2.300-6.200L19.500 9.500z"/><path d="M14 14l5 5"/></svg></button>
-    <button id="bk" aria-label="Shadow Book" title="Shadow Book"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.600-5-2-8-2v14c3 0 6 .4 8 2 2-1.600 5-2 8-2V4c-3 0-6 .4-8 2zM12 6v14"/></svg></button>
-    <button id="snd" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="wv" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg></button>
-    <button id="pau" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
+    <button id="spd" aria-label="倍速" title="倍速 X" data-en-label="Speed" data-en-title="Speed (X)">1×</button>
+    <button id="fol" aria-label="灯随光标" title="灯随光标 F" data-en-label="Lantern follows cursor" data-en-title="Lantern follows cursor (F)"><svg viewBox="0 0 24 24"><path d="M5 3l6 15 2.300-6.200L19.500 9.500z"/><path d="M14 14l5 5"/></svg></button>
+    <button id="wk" aria-label="剪刀台" title="剪刀台" data-en-label="Scissors Table" data-en-title="Scissors Table"><svg viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.300 8.400L20 16M8.300 15.600L20 8"/></svg></button>
+    <button id="bk" aria-label="影谱" title="影谱" data-en-label="Shadow Book" data-en-title="Shadow Book"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.600-5-2-8-2v14c3 0 6 .4 8 2 2-1.600 5-2 8-2V4c-3 0-6 .4-8 2zM12 6v14"/></svg></button>
+    <button id="snd" aria-label="声音" title="声音" data-en-label="Sound" data-en-title="Sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="wv" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg></button>
+    <button id="pau" aria-label="暂停" title="暂停 P" data-en-label="Pause" data-en-title="Pause (P)"><svg viewBox="0 0 24 24"><path d="M8.500 5v14M15.500 5v14"/></svg></button>
   </div>
   <div id="boss" hidden><b id="bn"></b><div><i id="bb"></i></div></div>
-  <label id="ht"><span>High</span><input id="hs" type="range" aria-label="Lantern height"><span>Low</span></label>
+  <label id="ht"><span data-en="High">灯高</span><input id="hs" type="range" aria-label="灯的高低" data-en-label="Lantern height"><span data-en="Low">灯低</span></label>
   <div id="gates"></div><div id="floats" aria-hidden="true"></div>
   <div id="mark" hidden><i></i></div>
 
@@ -80,7 +81,7 @@ body[data-s=title] #hud,body[data-s=load] #hud,body[data-s=dawn] #hud,body[data-
 .fl{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;text-shadow:0 0 5px #000,0 1px 2px #000;animation:fl .85s cubic-bezier(.2,.7,.3,1) forwards;font-size:18px}
 @keyframes fl{0%{opacity:0;transform:translate(-50%,0) scale(.6)}18%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-240%) scale(1)}}
 .fl.cut{color:#d9f6ff;font-size:19px}.fl.hot{color:#ffb25e;font-size:21px}.fl.coin{color:#f0c566;font-size:15px}.fl.coin.more{color:#7ee6ff;font-size:17px}
-.fl.big{font:400 30px/1 SSLatin,SSTitle,serif;color:#fff0c8;animation-duration:1.5s}.fl.combo{font:400 25px/1 SSLatin,SSTitle,serif;color:#ff9d7a;animation-duration:1.4s}
+.fl.big{font:400 30px/1 var(--title),serif;color:#fff0c8;animation-duration:1.5s}.fl.combo{font:400 25px/1 var(--title),serif;color:#ff9d7a;animation-duration:1.4s}
 #mark{position:absolute;left:0;top:0}#mark i{position:absolute;width:84px;height:46px;margin:-23px 0 0 -42px;border-radius:50%;border:3px solid #e5402c;box-shadow:0 0 18px #ff8a4c,inset 0 0 14px #ff8a4c;animation:pl 1.3s infinite}@keyframes pl{50%{transform:scale(1.22);opacity:.45}}
 #bot{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;align-items:flex-end;gap:14px;pointer-events:none}
 /* 花格窗：每格贴一张窗花，买得起才透光 */
@@ -96,10 +97,10 @@ body[data-s=title] #hud,body[data-s=load] #hud,body[data-s=dawn] #hud,body[data-
 .side.lf{flex-direction:column;align-items:center;gap:8px;justify-content:flex-end}
 #boyb{display:flex;align-items:center;gap:7px;min-height:36px;padding:4px 12px;border-radius:18px;background:#0a1130d0;color:var(--dim);font-size:15px;white-space:nowrap}#boyb i{width:9px;height:9px;border-radius:50%;background:#46538a}#boyb.on{color:var(--lit)}#boyb.on i{background:#ffb14a;box-shadow:0 0 8px #ffa53c}#boyb:hover{background:#1b2658}
 @media(min-width:1000px){#boyb{position:absolute;left:16px;bottom:12px}}
-#ult{--p1:min(calc(var(--p)*1.22),108px);width:var(--p1);height:var(--p1);min-width:70px;min-height:70px;border-radius:50%;position:relative;font:400 clamp(20px,calc(var(--p)*.32),30px)/1 SSLatin,SSTitle,serif;color:#9aa6d4;background:conic-gradient(#ffb14a calc(var(--g,0)*1turn),#26305c 0);display:grid;place-items:center}
+#ult{--p1:min(calc(var(--p)*1.22),108px);width:var(--p1);height:var(--p1);min-width:70px;min-height:70px;border-radius:50%;position:relative;font:400 clamp(20px,calc(var(--p)*.32),30px)/1 var(--title),serif;color:#9aa6d4;background:conic-gradient(#ffb14a calc(var(--g,0)*1turn),#26305c 0);display:grid;place-items:center}
 #ult::before{content:"";position:absolute;inset:6px;border-radius:50%;background:radial-gradient(#1a2352,#0a1130)}#ult span{position:relative}
 #ult.rdy{color:#fff0c8;animation:rd 1.2s infinite alternate}#ult.rdy::before{background:radial-gradient(#b3301f,#5a120d)}@keyframes rd{to{box-shadow:0 0 34px #ff9a45}}
-#go{font:400 clamp(24px,calc(var(--p)*.36),34px)/1 SSLatin,SSTitle,serif;color:#fff0c8;background:linear-gradient(#cc3322,#96190f);padding:.62em .8em;border-radius:5px;box-shadow:0 0 0 1px #e8b75a88,0 6px 22px #0009;white-space:nowrap}
+#go{font:400 clamp(24px,calc(var(--p)*.36),34px)/1 var(--title),serif;color:#fff0c8;background:linear-gradient(#cc3322,#96190f);padding:.62em .8em;border-radius:5px;box-shadow:0 0 0 1px #e8b75a88,0 6px 22px #0009;white-space:nowrap}
 #go:hover{filter:brightness(1.13)}#go:active{transform:translateY(2px)}
 body[data-t="3"] #go{animation:rd .8s infinite alternate}body[data-t="0"] .pane[data-id=bamboo]:not(.sel){animation:rd2 .7s infinite alternate}@keyframes rd2{to{box-shadow:0 0 0 3px #e5402c,0 0 26px #ffc566;transform:translateY(-6px)}}
 #info,#tut{position:absolute;left:50%;bottom:calc(var(--p)*1.22 + 40px);transform:translateX(-50%);background:#0a1130ee;padding:12px 18px;border-radius:6px;width:min(560px,92vw)}
@@ -113,7 +114,7 @@ h4{font-weight:400;font-size:20px;line-height:1.3;color:var(--lit);display:flex;
 .act.up,.act.br{background:var(--lac)}.act.up:hover,.act.br:hover{background:#c43223}.eye{display:grid;gap:6px}.act.br{display:grid;grid-template-columns:1fr auto;text-align:left;gap:0 8px}.act.br small{grid-column:1/3;font-size:14px;line-height:1.4;color:#ffdcc4}.act.br b{font-size:18px}
 .rw{display:flex;gap:6px;margin-top:6px}
 #toast{position:absolute;left:50%;top:112px;transform:translateX(-50%);padding:7px 20px;background:#0a1130e0;border-radius:4px;opacity:0;white-space:nowrap;max-width:94vw}#toast.good{color:var(--lit)}#toast.show{animation:ts 2.6s}@keyframes ts{0%{opacity:0}8%,78%{opacity:1}100%{opacity:0}}
-#banner{position:absolute;left:0;right:0;top:19%;text-align:center;opacity:0;text-shadow:0 0 22px #000,0 0 8px #000}#banner b{font:400 clamp(48px,9vh,88px)/1.1 SSLatin,SSTitle,serif;color:#fff0c8}#banner p{font-size:20px}#banner .fx{color:#ffb98e}#banner.show{animation:bn 3.2s}@keyframes bn{0%{opacity:0;transform:scale(1.14)}9%{opacity:1;transform:none}76%{opacity:1}100%{opacity:0}}
+#banner{position:absolute;left:0;right:0;top:19%;text-align:center;opacity:0;text-shadow:0 0 22px #000,0 0 8px #000}#banner b{font:400 clamp(48px,9vh,88px)/1.1 var(--title),serif;color:#fff0c8}#banner p{font-size:20px}#banner .fx{color:#ffb98e}#banner.show{animation:bn 3.2s}@keyframes bn{0%{opacity:0;transform:scale(1.14)}9%{opacity:1;transform:none}76%{opacity:1}100%{opacity:0}}
 #meet{position:absolute;left:14px;top:108px;width:min(340px,80vw);display:flex;gap:10px;align-items:center;background:#0a1130e6;border-radius:6px;padding:8px 14px 8px 8px;transform:translateX(-112%);transition:transform .35s cubic-bezier(.2,.8,.3,1)}#meet.show{transform:none}#meet img{width:76px;height:76px;flex:none}#meet b{font-weight:400;font-size:19px;color:var(--lit)}#meet p{font-size:15px;line-height:1.45}
 @media(max-height:520px),(max-width:760px){#geng{gap:13px}.gg b{font-size:14px}#tl{font-size:19px;gap:11px;left:10px}#tl .ic{width:20px;height:20px}#tr button{min-width:38px;height:36px;padding:0 6px}.pane kbd,.pn{display:none}.pane canvas{left:13%;width:74%;top:2%}.pc{right:0;left:0;text-align:center}#bot{gap:8px;bottom:6px}.side{min-width:0;width:auto}#ult{min-width:58px;min-height:58px}#toast{top:80px}}
 @media(max-height:520px){#panel{width:348px;padding:6px 10px 8px}#panel .eye{grid-template-columns:1fr 1fr}#panel .st{margin-bottom:4px}.act.br{align-content:start}#info{bottom:calc(var(--p)*1.22 + 26px)}#tut{bottom:calc(var(--p)*1.22 + 28px);padding:8px 14px;font-size:15px}}
@@ -121,11 +122,11 @@ h4{font-weight:400;font-size:20px;line-height:1.3;color:var(--lit);display:flex;
 @media(max-width:760px){#geng{top:56px}#bot{flex-wrap:wrap;gap:10px}#tray{order:3}#ht{height:26vh}#banner{top:24%}}
 </style>
   <div id="info" hidden></div>
-  <div id="tut" hidden role="status"><span id="tt"></span><button id="tskip">Skip tips</button></div>
+  <div id="tut" hidden role="status"><span id="tt"></span><button id="tskip" data-en="Skip tips">不用教</button></div>
   <div id="bot">
-    <div class="side lf"><button id="boyb" aria-pressed="true" title="Page Boy holds the lantern (C)"><i></i>Page Boy</button><button id="ult" aria-label="Lights Out"><span>Lights<br>Out</span></button></div>
+    <div class="side lf"><button id="boyb" aria-pressed="true" title="书童掌灯 C" data-en-title="Page Boy holds the lantern (C)"><i></i><span data-en="Page Boy">书童掌灯</span></button><button id="ult" aria-label="灭灯" data-en-label="Lights Out"><span data-en="Lights&lt;br>Out">灭灯</span></button></div>
     <div id="tray"><div id="panes"></div></div>
-    <div class="side"><button id="go">Start<br>Watch</button></div>
+    <div class="side"><button id="go" data-en="Start&lt;br>Watch">敲更</button></div>
   </div>
   <div id="panel" hidden></div><div id="meet" role="status"></div><div id="toast" role="status"></div>
 </div>
@@ -135,23 +136,40 @@ h4{font-weight:400;font-size:20px;line-height:1.3;color:var(--lit);display:flex;
 #bnw{position:fixed;inset:0;z-index:9;pointer-events:none}
 .ov{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:20px;background:#070b20c2;overflow:auto}
 /* 开场 */
+.sub{display:none;font:600 clamp(13px,2vh,17px)/1.3 SSLatin,serif;letter-spacing:.06em;color:#ffcf9a;margin-top:6px;white-space:nowrap}
 #title{position:fixed;inset:0;z-index:20;pointer-events:none;background:linear-gradient(90deg,#070b20f0 0,#070b20c4 30%,#070b2000 58%)}
-#title>div{pointer-events:auto;position:absolute;left:clamp(20px,6vw,104px);top:50%;transform:translateY(-50%);width:min(430px,88vw)}
-h1{font:400 clamp(92px,21vh,184px)/.92 SSLatin,SSTitle,"KaiTi",serif;color:#e8402b;text-shadow:0 0 60px #ff6a3a55;margin-left:-.05em;white-space:nowrap}
+#title>div{pointer-events:auto;position:absolute;left:clamp(20px,6vw,104px);top:50%;transform:translateY(-50%);width:min(470px,88vw)}
+h1{font:400 clamp(92px,21vh,184px)/.92 var(--title),"KaiTi",serif;color:#e8402b;text-shadow:0 0 60px #ff6a3a55;margin-left:-.05em;white-space:nowrap}
 #title p{font-size:18px;margin:16px 0 20px;max-width:23em}
-#maps{display:flex;gap:8px;margin-bottom:8px}.mp{flex:1;position:relative;padding:9px 12px 10px;background:#121b46;border-radius:4px;text-align:left;color:var(--dim)}.mp b{display:block;font:400 27px/1.2 SSLatin,SSTitle,serif;color:var(--snow)}.mp small{display:block;font-size:14px;line-height:1.35}.mp.on{background:#22357f;color:#cfdcff;box-shadow:0 0 0 1px #9fb8ff88}.se{position:absolute;right:8px;top:8px;display:flex;gap:3px}.se i{font:400 15px/21px SSLatin,SSTitle,serif;width:21px;height:21px;text-align:center;background:#c02a1b;color:#ffe9c8;border-radius:2px}
+#maps{display:flex;gap:8px;margin-bottom:8px}.mp,.df{min-width:0}.mp{flex:1;display:flex;flex-direction:column;justify-content:flex-start;position:relative;padding:9px 12px 10px;background:#121b46;border-radius:4px;text-align:left;color:var(--dim)}.mp b{display:block;font:400 25px/1.2 var(--title),serif;color:var(--snow)}.mp small{display:block;font-size:14px;line-height:1.35}.mp.on{background:#22357f;color:#cfdcff;box-shadow:0 0 0 1px #9fb8ff88}.se{position:absolute;right:8px;top:8px;display:flex;gap:3px}.se i{font:400 15px/21px var(--title),serif;width:21px;height:21px;text-align:center;background:#c02a1b;color:#ffe9c8;border-radius:2px}
 #dfs{display:flex;gap:8px;margin-bottom:14px}.df{flex:1;padding:9px 6px 10px;background:#121b46;border-radius:4px;text-align:center;color:var(--dim)}.df b{display:block;font-weight:400;font-size:20px;color:var(--snow)}.df small{font-size:13px;line-height:1.35;display:block}.df.on{background:#8d1c12;color:#ffd7bd;box-shadow:0 0 0 1px #e8b75a99}
-.mb{display:flex;gap:10px;flex-wrap:wrap}.bt{min-height:50px;padding:8px 22px;border-radius:4px;background:#1a2558;font-size:18px}.bt:hover{background:#27357a}.bt.pri{font:400 32px/1.1 SSLatin,SSTitle,serif;background:linear-gradient(#d23624,#9a1b10);color:#fff0c8;padding:10px 38px;box-shadow:0 0 0 1px #e8b75a88}.bt.pri:hover{filter:brightness(1.12)}
+.mb{display:flex;gap:10px;flex-wrap:wrap}.bt{min-height:50px;padding:8px 22px;border-radius:4px;background:#1a2558;font-size:18px}.bt:hover{background:#27357a}.bt.pri{font:400 32px/1.1 var(--title),serif;background:linear-gradient(#d23624,#9a1b10);color:#fff0c8;padding:10px 38px;box-shadow:0 0 0 1px #e8b75a88}.bt.pri:hover{filter:brightness(1.12)}
+@media(max-width:480px){.mp{padding:7px 8px 8px}.mp b{font-size:20px}.mp small{font-size:12px}.df small{font-size:12px}}
 @media(max-width:760px){#title{background:linear-gradient(#070b2055,#070b20ee 46%)}#title>div{top:auto;bottom:22px;transform:none}h1{font-size:104px}}
-@media(max-height:520px){h1{font-size:62px}#title p{margin:4px 0 6px;font-size:14px;line-height:1.45}.df small,.mp small{display:none}.mp{padding:3px 12px 4px}.mp b{font-size:22px}#maps{margin-bottom:6px}#ev{top:44px;padding:3px 10px;font-size:13px}#ev b{font-size:18px}#meet{top:92px}.df{padding:4px}#dfs{margin-bottom:8px}.bt{min-height:44px}.bt.pri{font-size:26px}}
+@media(max-height:520px){h1{font-size:62px}#title p{margin:4px 0 6px;font-size:14px;line-height:1.45}.df small,.mp small{display:none}.mp{padding:3px 12px 4px}.mp b{font-size:22px}#maps{margin-bottom:6px}#ev{top:44px;padding:3px 10px;font-size:13px}#ev b{font-size:18px}#meet{top:92px}.df{padding:4px}#dfs{margin-bottom:8px}.bt{min-height:40px;padding:5px 14px;font-size:15px}.bt.pri{font-size:24px;padding:6px 24px}.mb{flex-wrap:nowrap}#title>div{width:min(560px,88vw)}#title p{max-width:none}#title .bt{white-space:nowrap}}
 /* 年礼 */
-#gift h2,#pause h2{font:400 46px/1.2 SSLatin,SSTitle,serif;color:#fff0c8;text-align:center}#gift .s{text-align:center;color:var(--dim);margin-bottom:18px}
+#gift h2,#pause h2{font:400 46px/1.2 var(--title),serif;color:#fff0c8;text-align:center}#gift .s{text-align:center;color:var(--dim);margin-bottom:18px}
 #gcards{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
 .gc{display:flex;flex-direction:column;align-items:center;width:220px;min-height:290px;background:linear-gradient(#c93020,#96190f);border-radius:8px;padding:0 18px 20px;text-align:center;position:relative;overflow:hidden;transition:transform .18s;box-shadow:0 10px 34px #0008}.gc:hover{transform:translateY(-8px)}
 .gc::before{content:"";position:absolute;left:-20%;right:-20%;top:-96px;height:190px;border-radius:50%;background:#7e130b;box-shadow:0 2px 0 #e8b75a}
-.fu{position:relative;flex:none;display:grid;place-items:center;width:62px;height:62px;margin:62px auto 14px;border-radius:50%;background:var(--gold);color:#96190f;font:400 34px/1 SSLatin,SSTitle,serif}.gc b{display:block;font:400 30px/1.2 SSLatin,SSTitle,serif;color:#ffe9b8}.gc p{font-size:16px;line-height:1.55;margin-top:8px;color:#ffe3d2}.gc.rare{background:linear-gradient(#3b4fa8,#17205c)}.gc.rare::before{background:#101747}
+.fu{position:relative;flex:none;display:grid;place-items:center;width:62px;height:62px;margin:62px auto 14px;border-radius:50%;background:var(--gold);color:#96190f;font:400 34px/1 var(--title),serif}.gc b{display:block;font:400 30px/1.2 var(--title),serif;color:#ffe9b8}.gc p{font-size:16px;line-height:1.55;margin-top:8px;color:#ffe3d2}.gc.rare{background:linear-gradient(#3b4fa8,#17205c)}.gc.rare::before{background:#101747}
 @media(max-width:760px){.gc{width:100%;max-width:420px;min-height:0;display:grid;grid-template-columns:62px 1fr;gap:0 14px;text-align:left;padding:12px 16px}.gc::before{display:none}.fu{margin:0;grid-row:1/3}#gcards{gap:10px}.gc p{margin-top:2px}}
 @media(max-height:520px){.gc{min-height:0}.fu{margin-top:14px;width:46px;height:46px;font-size:26px}.gc::before{top:-150px}#gift h2{font-size:30px}#gift .s{margin-bottom:6px}}
+/* 剪刀台 */
+#lang{position:fixed;right:18px;top:14px;z-index:21;min-height:44px;padding:0 16px;border-radius:4px;background:#0a1130c0;color:#ffe3b8;font-size:17px}body:not([data-s=title]) #lang{display:none}#lang:hover{background:#1b2658}
+#wb{width:min(1040px,100%);max-height:min(780px,95vh);display:flex;flex-direction:column;background:#2b1712;border-radius:8px;box-shadow:0 20px 60px #000c,inset 0 0 0 1px #7a4430;color:#ffe9d2}
+#wb header,#wb footer{display:flex;align-items:center;gap:8px;padding:10px 14px}#wb h2{font:400 32px/1.1 var(--title),serif;color:#ffdca6;margin-right:12px;white-space:nowrap}#wb header button,#wb footer button{min-height:40px;padding:0 12px;border-radius:4px;background:#4a271d;font-size:15px;white-space:nowrap}#wb header button:hover,#wb footer button:hover{background:#63362a}#wb button:disabled{opacity:.38;pointer-events:none}#pres{display:flex;gap:6px;flex:1;flex-wrap:wrap}#wb footer .gap{flex:1}#modes{display:flex;gap:6px}#modes .on{background:var(--lac)!important}
+#wm{display:grid;grid-template-columns:74px minmax(0,1fr) 300px;gap:12px;padding:0 14px;min-height:0;flex:1}
+#tools{display:flex;flex-direction:column;gap:6px}.tl{display:grid;justify-items:center;padding:5px 2px 4px;border-radius:4px;background:#3a1f17;font-size:13px;line-height:1.2;color:#e8c9ae}.tl canvas{width:34px;height:34px}.tl.on{background:var(--lac);color:#fff0d6}
+#mat{position:relative;min-height:0;background:#1c3a3a;border-radius:4px;overflow:hidden;background-image:linear-gradient(#ffffff0b 1px,#0000 1px),linear-gradient(90deg,#ffffff0b 1px,#0000 1px);background-size:26px 26px}#fold{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:none}#smsg{position:absolute;left:10px;right:10px;bottom:8px;text-align:center;font-size:15px;line-height:1.4;color:#e4f3ea;text-shadow:0 1px 4px #000;pointer-events:none}
+#srt{display:flex;flex-direction:column;gap:9px;min-height:0;overflow:auto}#pv{width:100%;aspect-ratio:300/232;border-radius:4px;flex:none}.sb{display:grid;grid-template-columns:auto 1fr 40px;gap:8px;align-items:center;font-size:14px;line-height:1.5}.sb span{min-width:4.6em;color:#e8c9ae}.sb i{height:8px;background:#0005;border-radius:4px;overflow:hidden}.sb b{display:block;height:100%;background:linear-gradient(90deg,#c9301e,#ffb14a);transition:width .2s}.sb em{font-style:normal;text-align:right;color:#ffdca6}#sstat p{font-size:14px;line-height:1.45;margin-top:4px;color:#ffcf9a;min-height:2.9em}
+#dyes{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.dy{display:grid;justify-items:center;gap:3px;padding:6px 0 4px;border-radius:4px;background:#3a1f17;font-size:13px;line-height:1.2}.dy i{width:26px;height:26px;border-radius:50%;background:var(--c)}.dy.on{background:#6b3425;box-shadow:0 0 0 1px var(--c)}
+#wb input{font:inherit;font-size:16px;min-width:0;padding:7px 11px;border:0;border-radius:4px;background:#150b0999;color:#fff0d6;user-select:text;-webkit-user-select:text}#wb input::placeholder{color:#b48d78}#scode{width:190px;font-size:14px!important}#suse{font-size:26px;padding:8px 10px}
+.pane.empty .pc{display:none}
+@media(max-width:860px){#wm{grid-template-columns:58px minmax(0,1fr) min(230px,36vw)}.tl canvas{width:26px;height:26px}#wb footer{flex-wrap:wrap}#wb h2{font-size:24px}}
+@media(max-height:740px) and (min-width:621px){#shop{padding:8px}#wb{max-height:calc(100vh - 16px)}#pv{aspect-ratio:auto;height:22vh}#srt{gap:6px}#sstat p{min-height:0}.dy span{display:none}#wb header,#wb footer{padding:7px 14px}#suse{font-size:22px}}
+@media(max-width:620px){#shop{padding:0}#wb{max-height:100dvh;height:100dvh;border-radius:0}#wb header{flex-wrap:wrap;padding:8px 10px;gap:6px}#wb h2{flex:1;margin:0}#pres{order:3;flex:1 0 100%;flex-wrap:nowrap;gap:5px}#wb header button{flex:1;padding:0 4px;min-height:36px;font-size:14px}#shx{flex:none!important;padding:0 14px!important}#wm{grid-template-columns:1fr;grid-template-rows:auto minmax(170px,1fr) auto;gap:8px;padding:0 10px}#tools{flex-direction:row}.tl{flex:1;padding:3px}.tl span{display:none}#srt{display:grid;grid-template-columns:118px minmax(0,1fr);gap:7px 10px;overflow:visible}#pv{grid-row:1/3;aspect-ratio:auto;height:100%;min-height:118px}#sstat p{min-height:0;font-size:13px}.dy{padding:5px 0}.dy span{display:none}#suse{font-size:20px;min-height:44px}#sname{padding:7px 8px!important}#wb footer{flex-wrap:wrap;padding:8px 10px;gap:6px}#wb footer button{flex:1 1 auto;padding:0 8px;min-height:36px;font-size:14px}#modes{flex:1 1 auto}.gap{display:none}#scode{flex:1 0 100%;order:3}#scopy,#sload{order:4}}
+@media(max-height:520px){#shop{padding:0}#wb{max-height:100dvh;height:100dvh;width:100%;border-radius:0}#wb header,#wb footer{padding:4px 10px;flex-wrap:nowrap}#wb footer{overflow-x:auto}#wb h2{font-size:20px}#wb header button,#wb footer button{min-height:32px;font-size:13px;padding:0 9px}#wm{grid-template-columns:50px minmax(0,1fr) 220px;gap:8px;padding:0 10px}#tools{gap:4px}.tl{padding:2px;flex:1;align-content:center}.tl canvas{width:22px;height:22px}.tl span{display:none}#pv{height:84px;aspect-ratio:auto}#sstat p{display:none}#srt{gap:4px}.sb{font-size:12px;line-height:1.35}.dy{padding:4px 0}.dy i{width:20px;height:20px}.dy span{display:none}#wb input{padding:4px 9px;font-size:14px}#scode{width:96px;flex:none}#suse{font-size:18px;min-height:36px;padding:4px}}
 /* 影谱 */
 #book{width:min(960px,100%);max-height:min(760px,92vh);display:flex;flex-direction:column;background:#0d1538;border-radius:8px;box-shadow:0 20px 60px #000a}
 #book header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;gap:10px}#tabs{display:flex;gap:4px;flex-wrap:wrap}#tabs button{padding:8px 16px;min-height:44px;border-radius:4px;font-size:18px;color:var(--dim)}#tabs [aria-selected=true]{background:var(--lac);color:#fff0c8}#cx{min-width:44px;height:44px;font-size:18px}
@@ -160,26 +178,44 @@ h1{font:400 clamp(92px,21vh,184px)/.92 SSLatin,SSTitle,"KaiTi",serif;color:#e840
 .how{grid-column:1/-1;max-width:44em}.how h4{margin-top:12px}.how kbd{font:inherit;padding:0 7px;margin:0 2px;border-radius:3px;background:#26326e}
 /* 结局 */
 #end .in{display:grid;grid-template-columns:auto minmax(0,440px) auto;gap:clamp(12px,3vw,44px);align-items:center;text-align:center}
-.cp{display:none;writing-mode:vertical-rl;font:400 clamp(30px,6.6vh,56px)/1 SSLatin,SSTitle,serif;letter-spacing:.14em;background:#c02a1b;color:#1a0d0a;padding:.6em .38em .5em;box-shadow:0 10px 30px #0006}.win .cp{display:block}
-#endk{font:400 clamp(44px,9vh,76px)/1.15 SSLatin,SSTitle,serif;color:#fff0c8}.win .in>div:nth-child(2){background:#170a18d9;padding:26px 24px;border-radius:6px}.win #endk{background:#c02a1b;color:#1a0d0a;padding:.1em .3em;display:inline-block}#ends{margin:14px 0;font-size:18px}
+.cp{display:none;writing-mode:vertical-rl;font:400 clamp(30px,6.6vh,56px)/1 var(--title),serif;letter-spacing:.14em;background:#c02a1b;color:#1a0d0a;padding:.6em .38em .5em;box-shadow:0 10px 30px #0006}.win .cp{display:block}
+#endk{font:400 clamp(44px,9vh,76px)/1.15 var(--title),serif;color:#fff0c8}.win .in>div:nth-child(2){background:#170a18d9;padding:26px 24px;border-radius:6px}.win #endk{background:#c02a1b;color:#1a0d0a;padding:.1em .3em;display:inline-block}#ends{margin:14px 0;font-size:18px}
 #est{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 22px}#est dt{font-size:14px;color:var(--dim)}#est dd{margin:0;font-size:25px;color:var(--lit);white-space:nowrap}#end .mb{justify-content:center}.win.ov{background:#2a120a33}#end.win #est dt,#end.win #ends{color:#fff;text-shadow:0 1px 6px #000}
 @media(max-width:760px){#end .in{grid-template-columns:1fr}.win .cp{display:none}#est{grid-template-columns:1fr 1fr}}
 </style>
 <section id="title" hidden><div>
-  <h1>守岁</h1><div class="sub">SHOU SUI · Shadow Tower Defense</div>
-  <p>On Chinese New Year's Eve, the Sui creep in to touch the foreheads of sleeping children. Paper-cuts cannot hurt them, but their shadows can. In the whole courtyard, there is only the one lantern in your hand.</p>
-  <div id="maps" role="group" aria-label="Map"></div>
-  <div id="dfs" role="group" aria-label="Difficulty"></div>
-  <div class="mb"><button class="bt pri" id="start">Light the Lantern</button><button class="bt" id="cont" hidden></button><button class="bt" id="how">How to Play</button></div>
+  <h1>守岁</h1>
+  <div class="sub">SHOU SUI · Shadow Tower Defense</div>
+  <p data-en="On Chinese New Year's Eve, the Sui creep in to touch the foreheads of sleeping children. Paper-cuts cannot hurt them, but their shadows can. In the whole courtyard, there is only the one lantern in your hand.">除夕夜里，祟会来摸熟睡孩子的额头。剪纸伤不了祟，剪纸的影子可以。整座院子，只有您手里这一盏灯。</p>
+  <div id="maps" role="group" aria-label="选图" data-en-label="Map"></div>
+  <div id="dfs" role="group" aria-label="难度" data-en-label="Difficulty"></div>
+  <div class="mb"><button class="bt pri" id="start" data-en="Light the Lantern">掌灯</button><button class="bt" id="cont" hidden></button><button class="bt" id="cutb" data-en="Cut Your Own">亲手剪纸</button><button class="bt" id="how" data-en="How to Play">怎么玩</button></div>
 </div></section>
-<section class="ov" id="gift" hidden><div><h2 id="gt"></h2><p class="s">Open one New Year gift. It lasts until dawn</p><div id="gcards"></div></div></section>
-<section class="ov" id="pause" hidden><div><h2>Paused</h2><div class="mb" style="margin-top:18px;justify-content:center"><button class="bt pri" id="resume">Resume</button><button class="bt" id="quit">Title Screen</button></div></div></section>
-<section class="ov" id="codex" style="z-index:60" hidden><div id="book"><header><div id="tabs" role="tablist"><button data-t="how" role="tab">How to Play</button><button data-t="cut" role="tab">Paper-Cuts</button><button data-t="combo" role="tab">Combos</button><button data-t="foe" role="tab">Sui</button></div><button id="cx">Close</button></header><div id="cbody"></div></div></section>
-<section class="ov" id="end" hidden><div class="in"><div class="cp" title="Through deep auspicious snow, we wait for the dawn bell">瑞雪千重候晓钟</div><div><div id="endk"></div><p id="ends"></p><dl id="est"></dl><div class="mb"><button class="bt pri" id="again">Another Night</button><button class="bt" id="endless">Play Everlasting</button></div></div><div class="cp" title="One lone lantern sways the shadows of the flowers">孤灯一盏摇花影</div></div></section>
+<button id="lang" lang="en"></button>
+<section class="ov" id="shop" hidden><div id="wb">
+  <header><h2 data-en="Cut Your Own">亲手剪一张</h2><div id="pres" role="group" aria-label="起手花样" data-en-label="Starting patterns"></div><button id="shx" data-en="Close">合上</button></header>
+  <div id="wm">
+    <div id="tools" role="group" aria-label="工具" data-en-label="Tools"></div>
+    <div id="mat"><canvas id="fold" aria-label="折起来的红纸" data-en-label="The folded sheet"></canvas><p id="smsg" role="status"></p></div>
+    <div id="srt">
+      <canvas id="pv" aria-label="展开的样子" data-en-label="Unfolded preview"></canvas>
+      <div id="sstat"></div>
+      <div id="dyes" role="group" aria-label="颜色" data-en-label="Dye"></div>
+      <input id="sname" maxlength="12" autocomplete="off" spellcheck="false">
+      <button class="bt pri" id="suse" data-en="Put It Up">贴到院子里</button>
+    </div>
+  </div>
+  <footer><div id="modes" role="group" aria-label="折法" data-en-label="Fold"></div><button id="sundo" data-en="Undo">撤一步</button><button id="sflip" data-en="Keep the other piece">换留另一片</button><span class="gap"></span><input id="scode" autocomplete="off" spellcheck="false"><button id="scopy" data-en="Copy code">复制花样码</button><button id="sload" data-en="Load code">照码剪</button></footer>
+</div></section>
+<section class="ov" id="gift" hidden><div><h2 id="gt"></h2><p class="s" data-en="Open one New Year gift. It lasts until dawn">拆一份年礼，管到天亮</p><div id="gcards"></div></div></section>
+<section class="ov" id="pause" hidden><div><h2 data-en="Paused">歇一歇</h2><div class="mb" style="margin-top:18px;justify-content:center"><button class="bt pri" id="resume" data-en="Resume">接着守</button><button class="bt" id="quit" data-en="Title Screen">回开场</button></div></div></section>
+<section class="ov" id="codex" style="z-index:60" hidden><div id="book"><header><div id="tabs" role="tablist"><button data-t="how" role="tab" data-en="How to Play">玩法</button><button data-t="cut" role="tab" data-en="Paper-Cuts">剪纸</button><button data-t="combo" role="tab" data-en="Combos">叠影</button><button data-t="foe" role="tab" data-en="Sui">祟</button></div><button id="cx" data-en="Close">合上</button></header><div id="cbody"></div></div></section>
+<section class="ov" id="end" hidden><div class="in"><div class="cp" title="Through deep auspicious snow, we wait for the dawn bell">瑞雪千重候晓钟</div><div><div id="endk"></div><p id="ends"></p><dl id="est"></dl><div class="mb"><button class="bt pri" id="again" data-en="Another Night">再守一夜</button><button class="bt" id="endless" data-en="Play Everlasting">接着守长明</button></div></div><div class="cp" title="One lone lantern sways the shadows of the flowers">孤灯一盏摇花影</div></div></section>
 
-<style>
+<style id="css-en" media="not all">
+:root{--title:SSLatin,SSTitle}
 /* English edition */
-.sub{font:600 clamp(13px,2vh,17px)/1.3 SSLatin,serif;letter-spacing:.06em;color:#ffcf9a;margin-top:6px;white-space:nowrap}
+.sub{display:block}
 .zh{color:#ffcf9a;white-space:nowrap}
 #banner .zh{font-size:.9em}
 .pc{top:1px;bottom:auto}.pn{right:0;padding:0 3px 1px;text-align:center;font-size:clamp(11px,calc(var(--p)*.15),15px);white-space:nowrap;letter-spacing:-.01em}
@@ -193,17 +229,22 @@ h1{font:400 clamp(92px,21vh,184px)/.92 SSLatin,SSTitle,"KaiTi",serif;color:#e840
 .se i{font-family:SSLatin,serif;font-size:13px}
 #tabs button{font-size:16px}.gg{grid-template-columns:repeat(3,9px)}.gg b{font-size:15px;margin:0 -24px}#geng{gap:54px}
 @media(max-height:520px),(max-width:760px){#geng{gap:30px}.gg b{font-size:12px;margin:0 -16px}}
-@media(max-height:520px){.bt.pri{font-size:19px}.mp b{font-size:17px}}
+@media(max-height:520px){.bt.pri{font-size:18px}.mp b{font-size:16px}.sub{font-size:12px;margin-top:0}h1{font-size:52px}}
+@media(max-width:480px){.mp b{font-size:15px}.mp small{display:none}.df b{font-size:16px}#title p{font-size:15px;line-height:1.5;margin:10px 0 14px}}
 </style>
 
 <script src="lib/three.js"></script>
+<script src="i18n.js"></script>
 <script src="art.js"></script>
 <script src="data.js"></script>
 <script src="world.js"></script>
+<script src="river.js"></script>
+<script src="cut.js"></script>
 <script src="foes.js"></script>
 <script src="audio.js"></script>
 <script src="game.js"></script>
 <script src="ui.js"></script>
+<script src="shop.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

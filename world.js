@@ -8,7 +8,7 @@ const GROUND = { w: 44, h: 27.5 };
 /* ---------- 共用的光照代码 ---------- */
 const GLSL_LIGHT = /* glsl */`
   uniform vec3 uLamp; uniform float uLampI; uniform float uDawn; uniform float uUlt; uniform float uTime;
-  uniform vec4 uLant[8]; uniform vec4 uBoom; uniform vec4 uPt[8]; uniform vec4 uPc[8]; uniform vec3 uHome; uniform float uFog;
+  uniform vec4 uLant[8]; uniform vec4 uBoom; uniform vec4 uPt[10]; uniform vec4 uPc[10]; uniform float uEmK; uniform vec3 uHome; uniform float uFog;
   float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
   float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
   float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<4;i++){ s+=a*noise(p); p=p*2.03+17.1; a*=.5; } return s; }
@@ -28,7 +28,7 @@ const GLSL_LIGHT = /* glsl */`
     vec3 h=uHome-p; float hd=dot(h,h); c+=vec3(1.,.50,.18)*max(dot(N,normalize(h))*.6+.4,0.)*.85/(1.+hd*.42);
     for(int i=0;i<8;i++){ if(uLant[i].w>0.){ vec3 l=vec3(uLant[i].x,.8,uLant[i].y)-p; float q=length(l); c+=vec3(.30,1.,.62)*max(dot(N,l/q)*.6+.4,0.)*uLant[i].w*.5*smoothstep(uLant[i].z*1.15,0.,q); } }
     // 石灯、马灯、烟花
-    for(int i=0;i<8;i++){ if(uPt[i].w>0.){ vec3 l=uPt[i].xyz-p; float q=length(l); c+=uPc[i].rgb*max(dot(N,l/q)*.65+.35,0.)*uPt[i].w/(1.+pow(q/uPc[i].w,2.6)); } }
+    for(int i=0;i<10;i++){ if(uPt[i].w>0.){ vec3 l=uPt[i].xyz-p; float q=length(l); c+=uPc[i].rgb*max(dot(N,l/q)*.65+.35,0.)*uPt[i].w/(1.+pow(q/uPc[i].w,2.6)); } }
     if(uBoom.w>0.){ vec3 l=vec3(uBoom.x,.7,uBoom.y)-p; float q=dot(l,l); c+=vec3(1.,.45,.15)*uBoom.w*4./(1.+q*.6); }
     float lu=dot(c,vec3(.4,.5,.1)); c/=1.+max(0.,lu-.92)*.85*(1.-uDawn);          // 光叠得再多也不发白
     return c;
@@ -46,9 +46,9 @@ const W = {
     this.cam = new THREE.PerspectiveCamera(30, 1.6, 1, 120);
     this.U = {
       uTime: { value: 0 }, uLamp: { value: new THREE.Vector3() }, uLampI: { value: 1 }, uDawn: { value: 0 }, uUlt: { value: 0 },
-      uLant: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uBoom: { value: new THREE.Vector4() }, uPt: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uPc: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1, 1, 1, 1)) }, uHome: { value: new THREE.Vector3(9.2, 1.2, -5.4) }, uFog: { value: 0 },
+      uLant: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uBoom: { value: new THREE.Vector4() }, uPt: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) }, uEmK: { value: 1 }, uPc: { value: Array.from({ length: 10 }, () => new THREE.Vector4(1, 1, 1, 1)) }, uHome: { value: new THREE.Vector3(9.2, 1.2, -5.4) }, uFog: { value: 0 },
     };
-    this.buildGround(); this.decors = [this.buildDecor(0), null]; this.buildLamp(); this.buildSnow(); this.buildParticles(); this.buildBlobs(); this.buildBars();
+    this.buildGround(); this.decors = [this.buildDecor(0), null, null]; this.buildLamp(); this.buildSnow(); this.buildParticles(); this.buildBlobs(); this.buildBars();
     this.buildPost();
   },
 
@@ -234,7 +234,7 @@ const W = {
           #else
             float fr=pow(1.-max(dot(N,V),0.),3.); c+=vec3(.05,.09,.2)*fr*(1.-uDawn);
           #endif
-          c+=vC.rgb*em*2.6*(1.-uDawn*.55);
+          c+=vC.rgb*em*2.6*(1.-uDawn*.55)*uEmK;
           #ifdef INST
             c=mix(c,vec3(2.3,1.7,1.1),vS.x);
             if(vS.w>0.) c+=vec3(2.6,.8,.2)*smoothstep(vS.w+.12,vS.w,dz)*step(.001,vS.w);
@@ -278,6 +278,7 @@ const W = {
       roof(x, 2.12, z, 3.0, 1.3, .62, rot);
     };
     if (kind === 1) { this.lakeDecor(g, { roof, lantern, SNOW, TILE, WOOD, RED, STONE, rnd }); const d = new THREE.Mesh(g.done(), this._dm || (this._dm = this.solidMat(false))); this.scene.add(d); return d; }
+    if (kind === 2) { this.riverDecor(g, { roof, lantern, wall, gate, SNOW, WOOD, RED, STONE, BRICK }); const d = new THREE.Mesh(g.done(), this._dm); this.scene.add(d); return d; }
     // 院墙与三道门
     wall(-14.6, -8.9, 4.2, -8.9); wall(-14.6, -8.9, -14.6, -5.9); wall(-14.6, -3.3, -14.6, 2.3); wall(-14.6, 4.9, -14.6, 8.6);
     wall(14.6, -8.9, 14.6, 3.6); wall(14.6, 6.3, 14.6, 8.6);
@@ -380,7 +381,7 @@ const W = {
     this._bp += dt * (2 + Math.min(16, s * 2.2)); const hop = Math.abs(Math.sin(this._bp)) * Math.min(.2, s * .03), tx = L.p.x, tz = L.p.z + .42; b.position.set(tx, hop, tz); let y = s > 1 ? Math.atan2(L.v.x, L.v.z) * .75 : 0, d = y - b.rotation.y; b.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 8); b.rotation.x = -.26; b.rotation.z = Math.sin(this._bp) * .06 * Math.min(1, s); b.scale.setScalar(1.36 * this._bk);
   },
   setMap(i) {
-    const M = MAPS[i]; this.map = i; if (!this.decors[i]) this.decors[i] = this.buildDecor(i); this.decors.forEach((d, j) => { if (d) d.visible = i === j; }); this.bakeM.uniforms.uMat.value = this.ground.material.uniforms.uMat.value = M.mat; this.U.uHome.value.set(...M.light);
+    const M = MAPS[i]; this.map = i; if (M.river && !this.water) this.buildRiver(M); if (!this.decors[i]) this.decors[i] = this.buildDecor(i); this.decors.forEach((d, j) => { if (d) d.visible = i === j; }); this.bakeM.uniforms.uMat.value = this.ground.material.uniforms.uMat.value = M.mat; this.U.uHome.value.set(...M.light);
     if (this.stones) this.stones.forEach(s => { this.scene.remove(s.o); }); this.stones = M.stones.map(q => this.makeStone(...q)); if (this.vw) this.resize(this.vw, this.vh, this.r.getPixelRatio());
   },
 
@@ -390,7 +391,7 @@ const W = {
     const g = new Geo(6), FR = '#5d2319', GOLD = '#e8b75a';
     for (let i = 0; i < 6; i++) { const a = i / 6 * TAU, b = a + TAU / 12; g.box(.34, .62, .015, '#ffb04a', m4(Math.sin(b) * .3, 0, Math.cos(b) * .3, 0, b, 0), 1.0); g.box(.05, .74, .05, FR, m4(Math.sin(a) * .355, 0, Math.cos(a) * .355, 0, a, 0)); g.box(.36, .05, .04, FR, m4(Math.sin(b) * .31, .33, Math.cos(b) * .31, 0, b, 0)); g.box(.36, .05, .04, FR, m4(Math.sin(b) * .31, -.33, Math.cos(b) * .31, 0, b, 0)); g.add(new THREE.ConeGeometry(.045, .3, 4), GOLD, m4(Math.sin(a) * .47, .44, Math.cos(a) * .47, Math.cos(a) * 1.1, 0, -Math.sin(a) * 1.1)); }
     g.add(new THREE.ConeGeometry(.46, .24, 6), FR, m4(0, .47, 0, 0, Math.PI / 6, 0)); g.add(new THREE.SphereGeometry(.07, 8, 6), GOLD, m4(0, .63, 0)); g.cyl(.26, .3, .06, FR, m4(0, -.38, 0)); g.cyl(.05, .05, .08, GOLD, m4(0, -.45, 0)); g.cyl(.035, .1, .5, '#d8301f', m4(0, -.73, 0)); g.cyl(.006, .006, 14, '#3a2a30', m4(0, 7.65, 0));
-    this.lampG = new THREE.Group(); this.lampMesh = new THREE.Mesh(g.done(), this.solidMat(false)); this.lampMesh.scale.setScalar(1.3); this.lampG.add(this.lampMesh);
+    this.lampG = new THREE.Group(); this.lampMesh = new THREE.Mesh(g.done(), this.solidMat(false)); this.lampMesh.material.uniforms = { ...this.U, uEmK: { value: 1 } }; this.lampMesh.scale.setScalar(1.3); this.lampG.add(this.lampMesh);
     this.halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { ...this.U, uF: { value: 1 } },
       vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.); m.xy+=v*3.3; gl_Position=projectionMatrix*m; }',

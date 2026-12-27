@@ -20,8 +20,8 @@ const Input = {
     window.addEventListener('pointercancel', () => { this.p = this.tray = null; G.hold = false; }); c.addEventListener('contextmenu', e => e.preventDefault());
     c.addEventListener('wheel', e => { e.preventDefault(); if (!this.canLamp()) return; G.lampH = clamp(G.lampH - Math.sign(e.deltaY) * .38, HMIN, HMAX); UI.tut('height'); }, { passive: false });
     window.addEventListener('keydown', e => {
-      if (e.target.matches && e.target.matches('input') && e.code.startsWith('Arrow')) return; const k = e.code; if (e.ctrlKey || e.metaKey) return; if (!$('codex').hidden) { if (k === 'Escape') UI.codex(false); return; } if (!['prep', 'wave', 'gift'].includes(G.state)) return;
-      if (/^Arrow|^Space$/.test(k)) e.preventDefault(); G.keys[k] = true; if (k === 'KeyQ' || k === 'KeyE') UI.tut('height'); if (e.repeat) return; const n = /^(Digit|Numpad)([1-8])$/.exec(k); if (n) this.pickTower(TORDER[n[2] - 1]);
+      if (e.target.matches && e.target.matches('input') && e.code.startsWith('Arrow')) return; if (e.target.matches && e.target.matches('#sname, #scode')) { if (e.code === 'Escape') e.target.blur(); return; } const k = e.code; if (e.ctrlKey || e.metaKey) return; if (!$('shop').hidden) { if (k === 'Escape') Shop.close(); if (k === 'KeyZ') $('sundo').click(); return; } if (!$('codex').hidden) { if (k === 'Escape') UI.codex(false); return; } if (!['prep', 'wave', 'gift'].includes(G.state)) return;
+      if (/^Arrow|^Space$/.test(k)) e.preventDefault(); G.keys[k] = true; if (k === 'KeyQ' || k === 'KeyE') UI.tut('height'); if (e.repeat) return; const n = /^(Digit|Numpad)([1-9])$/.exec(k); if (n) this.pickTower(TORDER[n[2] - 1]);
       if (k === 'Space') { if (document.activeElement) document.activeElement.blur(); G.castUlt(); } if (k === 'Enter' && G.state === 'prep' && !(document.activeElement && document.activeElement.matches('button'))) G.startWave(); if (k === 'KeyF') $('fol').click(); if (k === 'KeyC') $('boyb').click(); if (k === 'KeyX') $('spd').click(); if (k === 'KeyP') UI.pause(!G.paused); if (k === 'Escape') { if (G.placing) G.stopPlace(); else if (G.sel) G.select(null); else UI.pause(!G.paused); }
     });
     window.addEventListener('pointerup', () => setTimeout(() => { const a = document.activeElement; if (a && a.matches('button')) a.blur(); }, 0));   // 鼠标点过的按钮别占着空格和回车
@@ -38,21 +38,22 @@ const Input = {
 const Main = {
   last: 0, acc: 0, slow: 0,
   async boot() {
-    try { await Promise.all([document.fonts.load('30px SSTitle', '福'), document.fonts.load('30px SSLatin', 'Shou Sui'), document.fonts.load('16px SSText', 'Shou Sui')]); } catch (e) { }
-    if (!document.createElement('canvas').getContext('webgl2')) { $('load').innerHTML = '<p>This browser does not have WebGL2 turned on, so it cannot draw the shadows. Please try a recent Chrome or Edge.</p>'; return; }
-    W.init($('c')); Foes.init(); G.initArt(); G.loadMap(0); try { G.auto = localStorage.getItem('shousui.auto') !== '0'; } catch (e) { } UI.init(); UI.portraits(); Input.init(); this.resize(); window.addEventListener('resize', () => this.resize()); this.title();
+    try { await Promise.all([document.fonts.load('30px SSTitle', '福'), document.fonts.load('30px SSLatin', 'Shou Sui'), document.fonts.load('16px SSText', '守岁')]); } catch (e) { }
+    if (!document.createElement('canvas').getContext('webgl2')) { $('load').innerHTML = say('<p>这台设备的浏览器没有开启 WebGL2，画不出影子。换一个新版 Chrome 或 Edge 再试。</p>', '<p>This browser does not have WebGL2 turned on, so it cannot draw the shadows. Please try a recent Chrome or Edge.</p>'); return; }
+    W.init($('c')); Foes.init(); G.initArt(); G.loadMap(0); try { G.auto = localStorage.getItem('shousui.auto') !== '0'; } catch (e) { } Lang.apply(); UI.init(); UI.label(); UI.portraits(); Input.init(); this.resize(); window.addEventListener('resize', () => { this.resize(); if (Shop.on) Shop.size(); }); this.title();
     const hot = window.claude && window.claude.hot; if (hot) { hot.snapshot(() => (['prep', 'gift', 'wave'].includes(G.state) ? { run: this.lastSave || G.serialize() } : {})); const d = hot.data; if (d && d.run) { this.hide(); G.restore(d.run); } }
     $('load').remove(); if (!window.TEST) requestAnimationFrame(t => { this.last = t; this.loop(t); });
   },
   resize() { const w = innerWidth, h = innerHeight; const d = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(3.9e6 / (w * h))) * W.quality; const T = $('tray').offsetHeight || 120; W.padB = 1 - 2 * Math.min(.26, T * .72 / h); W.resize(w, h, d); },
   hide() { for (const i of ['title', 'end', 'gift', 'pause']) $(i).hidden = true; },
-  begin(d) { AU.start(); this.hide(); G.reset(d, UI.mapi); if (UI.mapi === 0) UI.startTut(); else { UI.tstep = 99; UI.showTut(); if (!G.seen.stone) { G.seen.stone = 1; UI.meet('stone'); } } },
+  begin(d) { AU.start(); this.hide(); G.reset(d, UI.mapi); if (UI.mapi === 0) UI.startTut(); else { UI.tstep = 99; UI.showTut(); if (MAPS[UI.mapi].river) UI.meet('river'); if (!G.seen.stone) { G.seen.stone = 1; UI.meet('stone'); } } },
   resume() { AU.start(); try { const s = JSON.parse(localStorage.getItem('shousui.run')); this.hide(); UI.mapi = s.map || 0; G.restore(s); } catch (e) { this.begin('norm'); } },
   title() {
     const mi = UI.mapi || 0, M = MAPS[mi]; this.hide(); G.clear(); G.loadMap(mi); G.state = 'title'; G.ev = ''; G.wind = null; G.fires = []; for (const s of W.stones) { s.lit = 0; s.cd = 0; } G.gifts = {}; G.flame = 1; G.inWave = false; G.ultT = 0; G.lampH = 5.2; G.open = [1, 1, 1]; G.openT = [1, 1, 1]; G.wave = 0; G.bakeOpen(); W.U.uDawn.value = 0; UI.boss(null); $('title').hidden = false;
-    for (const [id, x, z, l] of M.demo) { const t = G.addTower(id, x, z); t.lv = l; G.fit(t); }
-    let s = null; try { s = JSON.parse(localStorage.getItem('shousui.run')); } catch (e) { } $('cont').hidden = !(s && s.v === 1 && s.wave > 0); if (s) $('cont').textContent = `Continue (${MAPS[s.map || 0].n}, ${s.endless ? 'Everlasting' : GENG[Math.min(4, s.wave / 3 | 0)]})`; UI.maps(); UI.refresh();
+    for (const [id, x, z, l] of Cut.has() ? [['mine', M.demo[0][1], M.demo[0][2], 2], ...M.demo.slice(1)] : M.demo) { const t = G.addTower(id, x, z); t.lv = l; G.fit(t); }
+    let s = null; try { s = JSON.parse(localStorage.getItem('shousui.run')); } catch (e) { } $('cont').hidden = !(s && s.v === 1 && s.wave > 0); this.contLabel(); UI.maps(); UI.refresh();
   },
+  contLabel() { let s = null; try { s = JSON.parse(localStorage.getItem('shousui.run')); } catch (e) { } if (s && MAPS[s.map || 0]) $('cont').textContent = say(`接着守（${MAPS[s.map || 0].n} ${s.endless ? '长明' : GENG[Math.min(4, s.wave / 3 | 0)]}）`, `Continue (${MAPS[s.map || 0].n}, ${s.endless ? 'Everlasting' : GENG[Math.min(4, s.wave / 3 | 0)]})`); },
   loop(t) { requestAnimationFrame(q => this.loop(q)); const dt = Math.min(.05, (t - this.last) / 1000); this.last = t; this.frame(dt); this.watch(dt); },
   /* 太慢就自动降画质 */
   watch(dt) { this.ft = (this.ft || .016) * .97 + dt * .03; this.fn = (this.fn || 0) + 1; if (this.fn > 150 && this.ft > .029 && W.quality > .55) { W.quality *= .8; this.fn = 0; if (W.quality < .7) W.bloom.enabled = false; this.resize(); } },

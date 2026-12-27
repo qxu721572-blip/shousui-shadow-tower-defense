@@ -2,27 +2,29 @@
    game.js  玩法：灯、影子命中、叠影、祟的行为、波次与年礼
    ============================================================ */
 const ART = {}, clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
-const HMIN = 3.9, HMAX = 8.6, FOOT = .22, NSRC = 14;   // 光源槽位：0 手里的灯 1 月亮 2-4 石灯 5-7 烟花 8-11 马灯 12-13 荡灯时的残影
+const HMIN = 3.9, HMAX = 8.6, FOOT = .22, NSRC = 17;   // 光源槽位：0 手里的灯 1 月亮 2-4 石灯 5-7 烟花 8-11 马灯 12-13 荡灯时的残影 14-16 河灯
 
 const lpx = () => W.lamp.p.x;
-const cn = n => '' + n;
+const cn = n => Lang.now === 'en' ? '' + n : n < 10 ? NUM[n - 1] : n < 20 ? '十' + (n % 10 ? NUM[n % 10 - 1] : '') : n < 100 ? NUM[(n / 10 | 0) - 1] + '十' + (n % 10 ? NUM[n % 10 - 1] : '') : '' + n;
 
 const G = {
   state: 'title', diff: 'norm', paused: false, speed: 1, time: 0,
   life: 20, coin: 0, wave: 0, inWave: false, queue: [], towers: [], foes: [], gifts: {}, seen: {}, combos: {}, pack: 1,
   ult: 0, ultT: 0, flame: 1, lampH: 5.4, tgt: { x: -3, z: 1 }, hold: false, follow: false, keys: {}, stillT: 0, grab: null,
-  map: 0, ev: '', swing: { n: 0, t: -9 }, src: [], fires: [], fireQ: [], stop: 0, wind: null,
+  map: 0, ev: '', swing: { n: 0, t: -9 }, src: [], boats: [null, null, null], boatT: 1, fires: [], fireQ: [], stop: 0, wind: null,
   auto: true, idle: 9, sway: null,
   sel: null, placing: null, ghost: null, open: [1, 0, 0], openT: [1, 0, 0], bombs: [], burns: [], uid: 1, dawnT: 0, endless: false,
-  stats: { kills: 0, sweeps: 0, sweepDmg: 0, dmg: 0, blasts: 0, chain: 0, stones: 0 },
+  stats: { kills: 0, sweeps: 0, sweepDmg: 0, dmg: 0, blasts: 0, chain: 0, stones: 0, splash: 0 },
 
   /* ---------- 准备 ---------- */
   initArt() {
-    for (const id of TORDER) {
-      const a = buildPapercut(id, TOWERS[id].col), t = new THREE.DataTexture(a.mask.data, a.mask.w, a.mask.h);
-      t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; a.tex = t;
-      a.ptex = new THREE.CanvasTexture(a.paint); a.ptex.anisotropy = 8; ART[id] = a;
-    }
+    for (const id of TORDER) if (id !== 'mine') ART[id] = this.dress(buildPapercut(id, TOWERS[id].col)); Cut.load(); this.makeMine();
+  },
+  dress(a) { const t = a.tex = new THREE.DataTexture(a.mask.data, a.mask.w, a.mask.h); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; a.ptex = new THREE.CanvasTexture(a.paint); a.ptex.anisotropy = 8; return a; },
+  /* 换上玩家剪的那一张；已经立在院子里的也换成新花样 */
+  makeMine() {
+    if (!Cut.has()) return; const b = Cut.bake(Cut.pat); if (!b) { Cut.pat = null; return; } Cut.stat = b.s; Cut.sync(); const old = ART.mine; ART.mine = this.dress(b.art); if (old) { old.tex.dispose(); old.ptex.dispose(); }
+    for (const t of this.towers) if (t.id === 'mine') { this.disposeTower(t); t.v = this.mkVisual('mine'); this.fit(t); t.rgb = null; t.glow = 1.2; }
   },
   loadMap(i) { this.map = i; if (W.map === i && this.lanes) return; W.setMap(i); this.initLanes(); },
   initLanes() {
@@ -38,13 +40,13 @@ const G = {
 
   reset(diff, map = this.map) {
     const d = DIFF[diff]; this.diff = diff; this.clear(); this.loadMap(map); for (const s of W.stones) s.lit = s.cd = s.dw = 0;
-    Object.assign(this, { state: 'prep', life: d.life, maxLife: d.life, coin: Math.round(155 * d.coin), wave: 0, inWave: false, queue: [], gifts: {}, seen: {}, combos: {}, pack: 1, ult: 0, ultT: 0, flame: 1, open: [1, 0, 0], openT: [1, 0, 0], dawnT: 0, endless: false, speed: 1, paused: false, lampH: 5.4, idle: 9, sway: null, ev: '', swing: { n: 0, t: -9 }, fires: [], fireQ: [], stop: 0, wind: null });
-    this.stats = { kills: 0, sweeps: 0, sweepDmg: 0, dmg: 0, blasts: 0, chain: 0, stones: 0 }; this.tgt = { x: -3, z: 1 }; W.U.uDawn.value = 0; this.bakeOpen(); UI.refresh(true);
+    Object.assign(this, { state: 'prep', life: d.life, maxLife: d.life, coin: Math.round(155 * d.coin), wave: 0, inWave: false, queue: [], gifts: {}, seen: {}, combos: {}, pack: 1, ult: 0, ultT: 0, flame: 1, open: [1, 0, 0], openT: [1, 0, 0], boats: [null, null, null], boatT: 1, dawnT: 0, endless: false, speed: 1, paused: false, lampH: 5.4, idle: 9, sway: null, ev: '', swing: { n: 0, t: -9 }, fires: [], fireQ: [], stop: 0, wind: null });
+    this.stats = { kills: 0, sweeps: 0, sweepDmg: 0, dmg: 0, blasts: 0, chain: 0, stones: 0, splash: 0 }; this.tgt = { x: -3, z: 1 }; W.U.uDawn.value = 0; this.bakeOpen(); UI.refresh(true);
   },
   clear() { for (const t of this.towers) this.disposeTower(t); this.towers = []; this.foes = []; this.bombs = []; this.burns = []; W.parts.length = 0; this.select(null); this.stopPlace(); },
   serialize() { return { v: 1, map: this.map, ev: this.ev, diff: this.diff, life: this.life, coin: this.coin, wave: this.wave, gifts: this.gifts, seen: this.seen, combos: this.combos, pack: this.pack, ult: this.ult, endless: this.endless, stats: this.stats, towers: this.towers.map(t => [t.id, +t.x.toFixed(2), +t.z.toFixed(2), t.lv, t.br, t.spent]) }; },
   restore(s) {
-    this.reset(s.diff, s.map || 0); s.stats = { chain: 0, stones: 0, ...s.stats }; Object.assign(this, { ev: s.ev || '', life: s.life, coin: s.coin, wave: s.wave, gifts: s.gifts, seen: s.seen, combos: s.combos, pack: s.pack, ult: s.ult, endless: s.endless, stats: s.stats });
+    this.reset(s.diff, s.map || 0); s.stats = { chain: 0, stones: 0, splash: 0, ...s.stats }; s.towers = s.towers.filter(t => t[0] !== 'mine' || Cut.has()); Object.assign(this, { ev: s.ev || '', life: s.life, coin: s.coin, wave: s.wave, gifts: s.gifts, seen: s.seen, combos: s.combos, pack: s.pack, ult: s.ult, endless: s.endless, stats: s.stats });
     this.open = this.openT = this.lanesFor(this.wave); this.bakeOpen(); for (const [id, x0, z0, lv, br, sp] of s.towers) { let x = x0, z = z0; if (this.canPlace(x, z)) for (let k = 1; k < 160; k++) { const a = k * 2.4, q = .13 * Math.sqrt(k) * 1.6; if (!this.canPlace(x0 + Math.cos(a) * q, z0 + Math.sin(a) * q)) { x = x0 + Math.cos(a) * q; z = z0 + Math.sin(a) * q; break; } } const t = this.addTower(id, x, z); t.lv = lv; t.br = br; t.spent = sp; this.fit(t); } UI.refresh(true);
   },
   lanesFor(w) { return [1, w >= 3 ? 1 : 0, w >= 9 ? 1 : 0]; },
@@ -63,7 +65,7 @@ const G = {
     this.towers.push(t); this.fit(t); return t;
   },
   fit(t) {                                                   // 等级决定大小
-    const a = ART[t.id], tier = t.br >= 0 ? 3 : t.lv; let k = LV.size[tier] * (this.gifts.tall ? 1.12 : 1); if (t.id === 'carp' && t.br === 1) k *= 1.4;
+    const a = ART[t.id], tier = t.br >= 0 ? 3 : t.lv; let k = LV.size[tier] * (this.gifts.tall ? 1.12 : 1); if (t.id === 'carp' && t.br === 1) k *= 1.4; if (t.id === 'mine' && t.br === 1) k *= 1.3;
     t.k = k; t.w = a.w * k; t.h = a.h * k; t.v.p.scale.setScalar(k); t.v.p.material.uniforms.uGold.value = tier / 3;
     const n = tier; while (t.v.pips.length < n) { const m = new THREE.Mesh(new THREE.SphereGeometry(.07, 8, 6), G._pipM || (G._pipM = new THREE.ShaderMaterial({ vertexShader: 'void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'void main(){ gl_FragColor=vec4(2.2,1.35,.35,1.); }' }))); t.v.o.add(m); t.v.pips.push(m); }
     t.v.pips.forEach((m, i) => m.position.set((i - (n - 1) / 2) * .19, .12, .42));
@@ -73,16 +75,17 @@ const G = {
   upCost(t) { const n = this.tier(t) + 1; return n > 3 ? 0 : Math.round(t.def.cost * LV.cost[n] * (this.gifts.thrift ? .78 : 1)); },
   sellOf(t) { return Math.round(t.spent * .7); },
   canPlace(x, z, self) {
-    if (Math.abs(x) > 13.4 || z < -7.5 || z > 8.1) return 'Outside the yard';
-    const M = MAPS[this.map], kp = M.keep(x, z); if (kp) return kp; for (const s of M.stones) if (Math.hypot(s[0] - x, s[1] - z) < .95) return 'A stone lantern stands here';
-    for (const L of this.lanes) for (let i = 0; i <= L.n; i += 3) if (Math.hypot(L.P[i][0] - x, L.P[i][1] - z) < 1.28) return 'Leave the stone path open for the Sui';
-    for (const b of M.blocks) if (Math.hypot(b[0] - x, b[1] - z) < b[2]) return 'Something is in the way';
-    for (const t of this.towers) if (t !== self && Math.hypot(t.x - x, t.z - z) < 1.05) return 'Too close to another paper-cut';
+    if (Math.abs(x) > 13.4 || z < -7.5 || z > 8.1) return say('出了院子', 'Outside the yard');
+    const M = MAPS[this.map], kp = M.keep(x, z); if (kp) return kp; for (const s of M.stones) if (Math.hypot(s[0] - x, s[1] - z) < .95) return say('这里立着石灯', 'A stone lantern stands here');
+    for (const L of this.lanes) for (let i = 0; i <= L.n; i += 3) if (Math.hypot(L.P[i][0] - x, L.P[i][1] - z) < 1.28) return say('石径要留给祟走', 'Leave the stone path open for the Sui');
+    for (const b of M.blocks) if (Math.hypot(b[0] - x, b[1] - z) < b[2]) return say('这里有东西挡着', 'Something is in the way');
+    for (const t of this.towers) if (t !== self && Math.hypot(t.x - x, t.z - z) < 1.05) return say('离另一张剪纸太近', 'Too close to another paper-cut');
     return '';
   },
   startPlace(id, move) {
-    this.stopPlace(); this.select(null); if (!move && this.coin < TOWERS[id].cost) { UI.toast('Not enough coins'); AU.no(); return; }
-    if (!move && TOWERS[id].max && this.towers.filter(t => t.id === id).length >= TOWERS[id].max) { UI.toast(`Up to ${TOWERS[id].max} Horse Lamps per yard`); AU.no(); return; }
+    if (id === 'mine' && !Cut.has()) { Shop.open(); return; }
+    this.stopPlace(); this.select(null); if (!move && this.coin < TOWERS[id].cost) { UI.toast(say('铜钱不够', 'Not enough coins')); AU.no(); return; }
+    if (!move && TOWERS[id].max && this.towers.filter(t => t.id === id).length >= TOWERS[id].max) { UI.toast(say(`满院最多${NUM[TOWERS[id].max - 1]}盏马灯`, `Up to ${TOWERS[id].max} Horse Lamps per yard`)); AU.no(); return; }
     this.placing = { id, move }; const v = this.mkVisual(id); this.ghost = { id, v, x: 0, z: 0, ok: false, on: false }; v.p.material.uniforms.uGhost.value = 1; v.sh.material.uniforms.uGhost.value = 1; v.o.visible = v.sh.visible = false;
     const k = (move ? move.k : this.gifts.tall ? 1.12 : 1); v.p.scale.setScalar(k); this.ghost.w = ART[id].w * k; this.ghost.h = ART[id].h * k; if (move) { move.v.o.visible = move.v.sh.visible = false; } UI.refresh();
   },
@@ -91,14 +94,14 @@ const G = {
   commitPlace(keep) {
     const g = this.ghost, p = this.placing; if (!g || !g.on) return false; if (!g.ok) { UI.toast(g.why); AU.no(); return false; }
     if (p.move) { const t = p.move; t.x = g.x; t.z = g.z; t.glow = 1; this.stopPlace(); AU.place(); this.puff(t.x, t.z); return true; }
-    const T = TOWERS[p.id]; if (this.coin < T.cost) { UI.toast('Not enough coins'); return false; }
+    const T = TOWERS[p.id]; if (this.coin < T.cost) { UI.toast(say('铜钱不够', 'Not enough coins')); return false; }
     this.coin -= T.cost; const t = this.addTower(p.id, g.x, g.z); AU.place(); this.puff(t.x, t.z); const id = p.id; this.stopPlace(); if (keep && this.coin >= T.cost && !(T.max && this.towers.filter(q => q.id === id).length >= T.max)) this.startPlace(id); UI.tut('placed'); UI.refresh(); return true;
   },
   upgrade(t, br) {
-    const c = this.upCost(t); if (!c) return; if (this.coin < c) { UI.toast('Not enough coins'); AU.no(); return; }
+    const c = this.upCost(t); if (!c) return; if (this.coin < c) { UI.toast(say('铜钱不够', 'Not enough coins')); AU.no(); return; }
     this.coin -= c; t.spent += c; if (t.lv < 2) t.lv++; else t.br = br; this.fit(t); t.glow = 1.6; t.pulse = 1; AU.up(t.br >= 0);
     for (let i = 0; i < 26; i++) W.spark({ x: t.x, y: .3 + Math.random() * t.h, z: t.z, vx: (Math.random() - .5) * 3, vy: 1 + Math.random() * 2.4, vz: (Math.random() - .5) * 3, g: 2, s: .14, life: .9, c: [2.2, 1.3, .35] });
-    if (t.br >= 0) { W.spark({ k: 2, x: t.x, y: .3, z: t.z, s: .5, s1: 7, life: .7, c: [1.6, .9, .2] }); UI.float(t.x, t.h + .6, t.z, 'Awakened · ' + t.def.up[br].n, 'big'); } UI.refresh();
+    if (t.br >= 0) { W.spark({ k: 2, x: t.x, y: .3, z: t.z, s: .5, s1: 7, life: .7, c: [1.6, .9, .2] }); UI.float(t.x, t.h + .6, t.z, say('点睛 · ', 'Awakened · ') + t.def.up[br].n, 'big'); } UI.refresh();
   },
   sell(t) { this.coin += this.sellOf(t); this.towers.splice(this.towers.indexOf(t), 1); this.disposeTower(t); this.select(null); AU.coin(); for (let i = 0; i < 18; i++) W.spark({ k: 1, x: t.x, y: .4 + Math.random() * 1.4, z: t.z, vx: (Math.random() - .5) * 4, vy: 2 * Math.random(), vz: (Math.random() - .5) * 4, g: 3, s: .14, life: 1.3, vf: 9, vr: 3, c: [.8, .10, .06] }); UI.refresh(); },
   select(t) { this.sel = t; UI.panel(t); },
@@ -135,7 +138,7 @@ const G = {
     if (this.gifts.rich) this.coin += 45; AU.watch(this.wave); UI.waveStart(); UI.refresh();
   },
   spawn(id, lane, s = 0, ox = null) {
-    const d = FOES[id], m = this.inWave || this.state === 'wave' ? HP_SCALE(this.wave) * DIFF[this.diff].hp * MAPS[this.map].hp : 1, bs = d.boss ? (id === 'mare' ? .62 : .50) : 1;
+    const d = FOES[id], m = this.inWave || this.state === 'wave' ? HP_SCALE(this.wave) * DIFF[this.diff].hp * MAPS[this.map].hp * (1 + (MAPS[this.map].hg || 0) * Math.min(14, this.wave)) : 1, bs = d.boss ? (id === 'mare' ? .62 : .50) : 1;
     const hp = Math.round(d.hp * (d.boss ? DIFF[this.diff].hp * (this.wave > 14 ? HP_SCALE(this.wave) / HP_SCALE(14) : 1) : m)); const p = this.at(lane, s);
     const f = { uid: this.uid++, id, d, lane, s, off: ox === null ? (d.boss ? 0 : (Math.random() - .5) * .95) : ox, hp, max: hp, x: p[0], z: p[1], y: 0, r: d.s, yaw: Math.atan2(p[2], p[3]), ph: Math.random() * 6, flash: 0, shade: 0, cov: new Map(), swp: new Map(), slow: 0, stun: 0, imm: 0, fear: 0, mark: 0, markV: 0, dot: 0, dotV: 0, dead: 0, carp: 0, carpV: 0, cd: 6, mouth: 0, st: 'walk', born: 0 };
     if (d.fly) { f.y = 2 + Math.random(); f.st = 'fly'; f.x += Math.random() * 2; f.z += (Math.random() - .5) * 3; }
@@ -144,7 +147,7 @@ const G = {
   endWave() {
     this.inWave = false; const w = this.wave; let gain = 38 + w * 6; for (const t of this.towers) if (t.id === 'carp') gain += Math.round([9, 14, 21, 26][this.tier(t)] * (t.br === 0 ? 2 : 1)); this.coin += gain; AU.clear();
     this.wave++; this.wind = null; this.ev = this.pickEvent(this.wave); this.foes = this.foes.filter(f => f.dead); if (w === 14 && !this.endless) { this.win(); return; }
-    this.state = 'prep'; const o = this.lanesFor(this.wave); const fresh = o.some((v, i) => v && !this.openT[i]); this.openT = o; UI.toast(`Wave held! +${gain} coins${fresh ? '. Another gate has opened' : ''}`, 1);
+    this.state = 'prep'; const o = this.lanesFor(this.wave); const fresh = o.some((v, i) => v && !this.openT[i]); this.openT = o; UI.toast(say(`守住了，得 ${gain} 文${fresh ? '。又有一道门开了' : ''}`, `Wave held! +${gain} coins${fresh ? '. Another gate has opened' : ''}`), 1);
     if (this.wave % 3 === 0) { this.state = 'gift'; UI.gifts(this.rollGifts()); } else this.save(); if (this.wave === 1 && !this.seen.stone) { this.seen.stone = 1; UI.meet('stone'); } UI.refresh();
   },
   pickEvent(w) { if (w === 14) return 'fire'; if (w < 2 || w === 8) return ''; if (Math.random() > (w < 4 ? .7 : .62)) return ''; const p = Object.keys(EVENTS).filter(k => k !== this.lastEv && !(k === 'fog' && w < 4)); return this.lastEv = p[Math.random() * p.length | 0]; },
@@ -170,23 +173,38 @@ const G = {
   },
   charge(v) { this.ult = Math.min(100, this.ult + v * (this.gifts.drum ? 1.5 : 1)); if (this.ult >= 100 && !this._rang) { this._rang = 1; AU.ready(); UI.tut('ult'); } },
   castUlt() {
-    if (this.ult < 100 || this.ultT > 0 || !['wave', 'prep'].includes(this.state)) return; if (!this.foes.some(f => !f.dead)) { UI.toast('Wait until Sui are in the yard'); return; }
-    this.ult = 0; this._rang = 0; this.ultT = 4 + (this.gifts.night ? 1.6 : 0); this.sway = null; AU.blow(); UI.banner('Lights Out', 'The lantern goes dark, and shadows fill the yard'); for (const f of this.foes) if (f.d.fly && !f.dead) this.dropMoth(f, 0);
+    if (this.ult < 100 || this.ultT > 0 || !['wave', 'prep'].includes(this.state)) return; if (!this.foes.some(f => !f.dead)) { UI.toast(say('等祟进了院子再灭灯', 'Wait until Sui are in the yard')); return; }
+    this.ult = 0; this._rang = 0; this.ultT = 4 + (this.gifts.night ? 1.6 : 0); this.sway = null; AU.blow(); UI.banner(say('灭灯', 'Lights Out'), say('灯一灭，满院都是影子', 'The lantern goes dark, and shadows fill the yard')); for (const f of this.foes) if (f.d.fly && !f.dead) this.dropMoth(f, 0);
     const p = W.lamp.p; for (let i = 0; i < 30; i++) { const a = Math.random() * TAU; W.spark({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * 3, vy: Math.random() * 3, vz: Math.sin(a) * 3, s: .3, life: 1.1, c: [.4, .4, .6], a: .5 }); }
   },
   dropMoth(f, dmg) { f.st = 'fall'; f.vy = 0; f.stun = 2.6; if (dmg) this.hurt(f, dmg, null, 'throw'); },
   blast(t, x, z, r, dmg, burn) {
     this.stats.blasts++; AU.bang(); W.shake = Math.max(W.shake, .16); W.U.uBoom.value.set(x, z, 0, 1.4); W.spark({ k: 2, x, y: .25, z, s: .4, s1: r * 2.5, life: .42, c: [2.2, 1.0, .25] });
     for (let i = 0; i < 24; i++) { const a = Math.random() * TAU, q = 2 + Math.random() * 5 * r; W.spark({ k: i % 2, x, y: .35, z, vx: Math.cos(a) * q, vy: 1 + Math.random() * 4, vz: Math.sin(a) * q, g: 7, s: i % 2 ? .13 : .24, life: .5 + Math.random() * .8, vf: 10, vr: 6, c: i % 2 ? [.95, .10, .05] : [2.4, 1.2, .3] }); }
-    for (const f of this.foes) { if (f.dead || f.st === 'fly' || f.st === 'cling') continue; if (Math.hypot(f.x - x, f.z - z) < r + FOOT * f.r) { let v = dmg; if (f._peach) { v *= 1.7; this.combo('peachy', f); } if (f.id === 'nian') { v *= 1.5; if (f.imm <= 0) { f.stun = .9; f.imm = 4; f.cast = 0; UI.float(f.x, 3.4, f.z, 'Fears firecrackers!', 'big'); } } const got = this.hurt(f, v, t, 'blast'); UI.float(f.x, f.d.h * f.r + .3, f.z, Math.round(got), 'hot'); this.kick(f, 2.4); } }
+    for (const f of this.foes) { if (f.dead || f.st === 'fly' || f.st === 'cling' || f.st === 'swim') continue; if (Math.hypot(f.x - x, f.z - z) < r + FOOT * f.r) { let v = dmg; if (f._peach) { v *= 1.7; this.combo('peachy', f); } if (f.id === 'nian') { v *= 1.5; if (f.imm <= 0) { f.stun = .9; f.imm = 4; f.cast = 0; UI.float(f.x, 3.4, f.z, say('怕爆竹！', 'Fears firecrackers!'), 'big'); } } const got = this.hurt(f, v, t, 'blast'); UI.float(f.x, f.d.h * f.r + .3, f.z, Math.round(got), 'hot'); this.kick(f, 2.4); } }
     if (burn) this.burns.push({ x, z, r, t: 3, dps: burn });
   },
   /* 冰面上，被扫中会往回滑 */
   kick(f, v) { if (!MAPS[this.map].kick || f.d.fly || f.dead) return; f.kn = (f.kn || 0) + 1; f.kv = Math.min(4.2, (f.kv || 0) + v * (f.d.boss ? .16 : 1) / (1 + f.kn * .3)); },
+  /* 灯河：桥上被扫中的祟会掉进河里，漂一段再从来路爬上岸 */
+  splash(f) {
+    const M = MAPS[this.map]; if (!M.bridges || f.dead || f.d.boss || f.d.fly || f.d.bag || (f.wet || 0) > 0 || f.st !== 'walk') return; const on = M.bridges.some(b => { const x = f.x - b[0], z = f.z - b[1]; return Math.abs(x * b[2] + z * b[3]) < b[4] - .2 && Math.abs(x * b[3] - z * b[2]) < 1.3; }); if (!on) return;
+    f.st = 'swim'; f.sw = 0; f.wet = 12; f.rs = River.near(f.x, f.z)[1]; f.cov.clear(); f.fear = f.stun = 0; this.stats.splash++; AU.splash(); UI.float(f.x, f.d.h * f.r + .5, f.z, say('扑通！', 'Splash!'), 'big'); UI.tut('splash');
+    for (let i = 0; i < 22; i++) { const a = Math.random() * TAU, q = 1 + Math.random() * 2; W.spark({ x: f.x, y: .1, z: f.z, vx: Math.cos(a) * q, vy: 2.5 + Math.random() * 2.5, vz: Math.sin(a) * q, g: 9, s: .13, life: .7, c: [.55, .85, 1.2] }); } this.hurt(f, f.max * .1, null, 'fall');
+  },
+  swim(f, dt) {
+    f.sw += dt; f.rs += dt * 1.15; const p = River.at(f.rs), e = Math.min(1, dt * 2.6); f.x += (p[0] - f.x) * e; f.z += (p[1] - f.z) * e; f.y = -Math.min(.42, f.sw * 1.1) + Math.sin(this.time * 6 + f.uid) * .04; f.ph += dt * 13; f.shade *= .9; f.layers = 0; if (Math.random() < dt * 9) W.spark({ x: f.x, y: .06, z: f.z, vx: Math.random() - .5, vy: 1.4, vz: Math.random() - .5, g: 6, s: .1, life: .4, c: [.55, .85, 1.2] });
+    if (f.sw > 2.7) { f.st = 'walk'; f.y = 0; f.s = Math.max(0, f.s - 7.5); f.stun = .5; const q = this.at(f.lane, f.s); f.x = q[0] - q[3] * f.off; f.z = q[1] + q[2] * f.off; this.puff(f.x, f.z); }
+  },
+  /* 河灯：隔一阵放一盏，顺水漂下去，一路给岸上的剪纸投影 */
+  stepBoats(dt) {
+    const B = this.boats; if (!MAPS[this.map].river) { B[0] = B[1] = B[2] = null; return; } this.boatT -= dt; if (this.boatT <= 0) { const i = B.indexOf(null); if (i >= 0) { B[i] = { s: 0, k: 0 }; this.boatT = 8.6; } }
+    for (let i = 0; i < 3; i++) { const b = B[i]; if (!b) continue; b.s += dt * 1.25; b.k = clamp(Math.min(b.s, River.len - b.s) / 2.5, 0, 1); const p = River.at(b.s); b.x = p[0]; b.z = p[1]; b.y = .95; if (b.s >= River.len) B[i] = null; }
+  },
   /* 连扫收尾 */
   endSwing() {
     const n = this.swing.n; this.swing.n = 0; this.stats.chain = Math.max(this.stats.chain || 0, n); if (n < 5) return; const nm = CHAIN.filter(c => n >= c[0]).pop()[1], c = Math.round(n * .9); this.coin += c; this.charge(n * .6);
-    const p = W.lamp.p; UI.float(p.x, p.y - 1.4, p.z, `${n} hits · ${nm} +${c}`, 'combo'); if (n >= 14) AU.combo(); if (n >= 9) W.spark({ k: 2, x: p.x, y: .2, z: p.z, s: 1, s1: 9, life: .6, c: [1.6, .8, .2] });
+    const p = W.lamp.p; UI.float(p.x, p.y - 1.4, p.z, say(`${cn(n)}连 ${nm} +${c}`, `${n} hits · ${nm} +${c}`), 'combo'); if (n >= 14) AU.combo(); if (n >= 9) W.spark({ k: 2, x: p.x, y: .2, z: p.z, s: 1, s1: 9, life: .6, c: [1.6, .8, .2] });
   },
   /* 烟花 */
   launch() {
@@ -212,6 +230,7 @@ const G = {
     const S = this.src; S.length = NSRC; S.fill(null); S[0] = { L: W.lamp.p, str: fl }; if (this.gifts.moon) S[1] = { moon: 1, str: .45 };
     W.stones.forEach((s, i) => { if (s.lit > 0 && i < 3) S[2 + i] = { L: { x: s.x, y: 1.1, z: s.z }, str: 1.15 * Math.min(1, s.lit), r: 9.5 }; });
     this.fires.forEach((f, i) => { if (f.t >= 0) S[5 + i] = { L: f, str: .85 * Math.pow(1 - f.t / 2, .7), r: 26 }; });
+    this.boats.forEach((b, i) => { if (b && b.x !== undefined) S[14 + i] = { L: b, str: 1.0 * b.k, r: 7 }; });
     // 荡起来的灯拖着残影：片刻之前的灯位还在投影，像一把打开的扇子
     const H = this.trail || (this.trail = []); H.unshift([lpx(), W.lamp.p.y, W.lamp.p.z]); if (H.length > 40) H.length = 40; this.swK = clamp((this.swK || 0) + (this.sway ? .06 : -.04), 0, 1);
     if (this.swK > 0) for (const [i, n, a] of [[12, 15, .8], [13, 31, .6]]) if (H[n]) S[i] = { L: { x: H[n][0], y: H[n][1], z: H[n][2] }, str: fl * a * this.swK };
@@ -219,11 +238,11 @@ const G = {
   },
   horseLight(t) { const q = this.tier(t); return { r: TOWERS.horse.light * (1 + q * .05) * (t.br === 0 ? 1.4 : 1), s: TOWERS.horse.ls * [1, 1.2, 1.4, 1.45][q] * (t.br === 0 ? 1.5 : 1) }; },
   combo(id, f) {
-    if (this.combos[id] === undefined || this.combos[id] === 0) { this.combos[id] = 1; const c = COMBOS.find(c => c.id === id); UI.banner(c.name, `“${c.line}” <span class="zh">${c.zh}</span> · ${c.src}`, c.fx); AU.combo(); this.charge(8); }
+    if (this.combos[id] === undefined || this.combos[id] === 0) { this.combos[id] = 1; const c = COMBOS.find(c => c.id === id); UI.banner(c.name, say(`“${c.line}”　${c.src}`, `“${c.line}” <span class="zh">${c.zh}</span> · ${c.src}`), c.fx); AU.combo(); this.charge(8); }
     const k = '_c' + id; if ((this[k] || 0) < this.time) { this[k] = this.time + 7; const c = COMBOS.find(c => c.id === id); UI.float(f.x, f.d.h * f.r + .7, f.z, c.name, 'combo'); }
   },
   pushAll() {
-    this.pack--; AU.gold(); UI.banner('Red Envelope', 'A flash of gold, and every Sui is driven back'); const hm = MAPS[this.map].home; W.U.uBoom.value.set(hm[0], hm[1] + .5, 0, 4); W.shake = .3; W.spark({ k: 2, x: hm[0], y: .3, z: hm[1], s: 1, s1: 40, life: 1.1, c: [2, 1.3, .3] });
+    this.pack--; AU.gold(); UI.banner(say('压祟包', 'Red Envelope'), say('铜钱一闪，满院的祟都退了出去', 'A flash of gold, and every Sui is driven back')); const hm = MAPS[this.map].home; W.U.uBoom.value.set(hm[0], hm[1] + .5, 0, 4); W.shake = .3; W.spark({ k: 2, x: hm[0], y: .3, z: hm[1], s: 1, s1: 40, life: 1.1, c: [2, 1.3, .3] });
     for (const f of this.foes) if (!f.dead && !f.d.fly) { f.s = Math.max(0, f.s - (f.d.boss ? 5 : 11)); f.stun = Math.max(f.stun, 1.3); f.flash = 1; }
   },
 
@@ -258,7 +277,7 @@ const G = {
   lampVal(x, y, z, look) {
     const L = { x, y, z }, N = this.towers.length, O = this._vo || (this._vo = []); for (let i = 0; i < N; i++) { const o = O[i] || (O[i] = {}); this.project(this.towers[i], L, o, 1); } let v = 0; const q = { x: 0, z: 0, r: 1 };
     for (const f of this.foes) {
-      if (f.dead || f.d.fly) continue; const s = f.s + (f.stun > 0 ? 0 : f.d.v * look), a = this.at(f.lane, s); q.x = a[0] - a[3] * f.off; q.z = a[1] + a[2] * f.off; q.r = f.r; if (f.d.umb && Math.hypot(q.x - x, q.z - z) / y < 1.12) continue;
+      if (f.dead || f.d.fly || f.st === 'swim') continue; const s = f.s + (f.stun > 0 ? 0 : f.d.v * look), a = this.at(f.lane, s); q.x = a[0] - a[3] * f.off; q.z = a[1] + a[2] * f.off; q.r = f.r; if (f.d.umb && Math.hypot(q.x - x, q.z - z) / y < 1.12) continue;
       let n = 0, d = 0; for (let i = 0; i < N; i++) { const t = this.towers[i]; if (t.stun <= 0 && this.covers(t, O[i], q)) { n++; d += (t.def.dps + 6) * LV.dmg[this.tier(t)] * O[i].den; } } if (n) v += d * (1 + .2 * (n - 1)) * (.4 + (f.s / this.lanes[f.lane].len) ** 2 * 1.6);
     } return v;
   },
@@ -277,7 +296,7 @@ const G = {
   },
   setAuto(v) { this.auto = v; this._au = null; try { localStorage.setItem('shousui.auto', v ? '1' : '0'); } catch (e) { } UI.refresh(); },
   step(dt) {
-    this.time += dt; this.stepLamp(dt); this.stepFires(dt); this.stepStones(dt); if (this.swing.n && this.time - this.swing.t > .55) this.endSwing(); const ult = this.ultT > 0; if (ult) { this.ultT -= dt; if (this.ultT <= 0) { this.flame = 1; AU.light(); W.lamp.I = 2.4; const p = W.lamp.p; for (let i = 0; i < 20; i++) { const a = Math.random() * TAU; W.spark({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * 4, vy: Math.random() * 4 - 1, vz: Math.sin(a) * 4, g: 5, s: .2, life: .8, c: [2.4, 1.2, .3] }); } } }
+    this.time += dt; this.stepLamp(dt); this.stepFires(dt); this.stepStones(dt); this.stepBoats(dt); if (this.swing.n && this.time - this.swing.t > .55) this.endSwing(); const ult = this.ultT > 0; if (ult) { this.ultT -= dt; if (this.ultT <= 0) { this.flame = 1; AU.light(); W.lamp.I = 2.4; const p = W.lamp.p; for (let i = 0; i < 20; i++) { const a = Math.random() * TAU; W.spark({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * 4, vy: Math.random() * 4 - 1, vz: Math.sin(a) * 4, g: 5, s: .2, life: .8, c: [2.4, 1.2, .3] }); } } }
     const fl = .42 + .58 * Math.pow(this.flame, .8), I = this.state === 'dawn' ? .12 : ult ? .02 : (.5 + .5 * this.flame); W.lamp.I += (I - W.lamp.I) * (1 - Math.exp(-dt * (ult ? 9 : 5)));
     // 出祟
     if (this.inWave) { this.waveT += dt; while (this.queue.length && this.queue[0].t <= this.waveT) { const q = this.queue.shift(); this.spawn(q.id, q.lane); } }
@@ -289,27 +308,29 @@ const G = {
     for (const f of this.foes) {
       if (f.dead) { f.dead += dt; continue; } f.born += dt; f.flash = Math.max(0, f.flash - dt * 5); f.stun = Math.max(0, f.stun - dt); f.imm = Math.max(0, f.imm - dt); f.fear = Math.max(0, f.fear - dt); f.mark = Math.max(0, f.mark - dt); f.carp = Math.max(0, f.carp - dt); f.slow = (this.gifts.cold ? .12 : 0) + (this.ev === 'snow' && this.inWave ? .18 : 0); f._peach = false; f.kn = Math.max(0, (f.kn || 0) - dt * .4); f.gaze = 0; for (const g of gaz) if (Math.hypot(g[0] - f.x, g[1] - f.z) < g[2]) { f.gaze = 1; f.slow = Math.max(f.slow, .3); }
       if (f.dot > 0) { f.dot -= dt; this.hurt(f, f.dotV * dt, null, 'dot'); if (f.dead) continue; }
+      if (f.wet > 0) f.wet -= dt; if (f.st === 'swim') { this.swim(f, dt); continue; }
       if (f.d.boss) this.bossStep(f, dt); if (f.d.fly && this.mothStep(f, dt)) continue;
       // 哪些影子盖着它
       const ld = Math.hypot(f.x - lp.x, f.z - lp.z), dry = f.d.umb && ld / lp.y < 1.12 && !ult; f.dry = dry; let wash = 0; for (const g of glows) if (Math.hypot(g.x - f.x, g.z - f.z) < g.d.lamp) { wash = .55; break; }
       const C = f._C || (f._C = []); C.length = 0; const has = {}; let layers = 0;
       for (const t of this.towers) {
-        if (t.stun > 0) continue; let den = 0; if (ult) den = .62; else { let sum = 0; for (let i = 0; i < NSRC; i++) { const o = t.L[i]; if (!o.on || (dry && !i) || !this.covers(t, o, f)) continue; sum += o.den; if (o.den > den) den = o.den; } den = Math.min(1.7, den + (sum - den) * .4); if (den && wash) den = Math.max(.08, den - wash); }
+        if (t.stun > 0) continue; let den = 0, si = 0; if (ult) den = .62; else { let sum = 0; for (let i = 0; i < NSRC; i++) { const o = t.L[i]; if (!o.on || (dry && !i) || !this.covers(t, o, f)) continue; sum += o.den; if (o.den > den) { den = o.den; si = i; } } den = Math.min(1.7, den + (sum - den) * .4); if (den && wash) den = Math.max(.08, den - wash); }
         if (!den) { if (f.cov.has(t.uid)) f.cov.delete(t.uid); continue; } C.push(t, den); t.cover++; t.list.push(f); if (!has[t.id]) { has[t.id] = 1; layers++; }
         if (!f.cov.has(t.uid)) {                            // 影子刚扫到它
-          f.cov.set(t.uid, this.time); const o = t.L[0], vs = v * clamp(Math.hypot(f.x - t.x, f.z - t.z) / o.d, .35, 1.5);
-          if (!ult && vs > 4 && (f.swp.get(t.uid) || 0) < this.time) { f.swp.set(t.uid, this.time + .42); let q = t.def.sweep * LV.dmg[this.tier(t)] * clamp(vs / 9, .5, 1.5) * (.45 + .55 * Math.min(1.3, den)) * swG * (this.sway ? 1.8 : 1); const sw = this.swing; if (this.time - sw.t > .55) sw.n = 0; sw.n++; sw.t = this.time; q *= 1 + Math.min(14, sw.n - 1) * chG; if (sw.n === 8 || sw.n === 14 || sw.n === 22) { this.stop = .09; W.shake = Math.max(W.shake, .1); } if ((t.id === 'bamboo' || t.id === 'guard') && t.br === 1) { q *= 2.6; if (t.id === 'guard' && !f.d.boss) f.stun = Math.max(f.stun, .5); } const got = this.hurt(f, q, t, 'sweep'); this.stats.sweeps++; this.stats.sweepDmg += got || 0; this.charge(.22); this.kick(f, 2.3); t.pulse = 1; UI.float(f.x, f.d.h * f.r + .2, f.z, Math.round(got || q), 'cut'); AU.cut(vs, sw.n); for (let i = 0; i < 4; i++) W.spark({ x: f.x, y: .5, z: f.z, vx: v ? W.lamp.v.x * -.35 + (Math.random() - .5) * 3 : 0, vy: Math.random() * 2, vz: W.lamp.v.z * -.35 + (Math.random() - .5) * 3, s: .22, life: .3, c: t.rgb || (t.rgb = new THREE.Color(t.def.col).toArray().map(q => q * 1.8)) }); if (f.dead) break; }
+          f.cov.set(t.uid, this.time); const o = t.L[0], rv = si >= 14, vs = rv ? 5.4 : v * clamp(Math.hypot(f.x - t.x, f.z - t.z) / o.d, .35, 1.5);
+          if (!ult && vs > 4 && (f.swp.get(t.uid) || 0) < this.time) { f.swp.set(t.uid, this.time + .42); let q = t.def.sweep * LV.dmg[this.tier(t)] * clamp(vs / 9, .5, 1.5) * (.45 + .55 * Math.min(1.3, den)) * swG * (this.sway && !rv ? 1.8 : 1); const sw = this.swing; if (!rv) { if (this.time - sw.t > .55) sw.n = 0; sw.n++; sw.t = this.time; q *= 1 + Math.min(14, sw.n - 1) * chG; if (sw.n === 8 || sw.n === 14 || sw.n === 22) { this.stop = .09; W.shake = Math.max(W.shake, .1); } } if (t.id === 'mine' && t.br === 1) q *= 2.4; if ((t.id === 'bamboo' || t.id === 'guard') && t.br === 1) { q *= 2.6; if (t.id === 'guard' && !f.d.boss) f.stun = Math.max(f.stun, .5); } const got = this.hurt(f, q, t, 'sweep'); this.stats.sweeps++; this.stats.sweepDmg += got || 0; this.charge(.22); this.kick(f, 2.3); t.pulse = 1; UI.float(f.x, f.d.h * f.r + .2, f.z, Math.round(got || q), 'cut'); AU.cut(vs, rv ? 1 : sw.n); this.splash(f); for (let i = 0; i < 4; i++) W.spark({ x: f.x, y: .5, z: f.z, vx: v ? W.lamp.v.x * -.35 + (Math.random() - .5) * 3 : 0, vy: Math.random() * 2, vz: W.lamp.v.z * -.35 + (Math.random() - .5) * 3, s: .22, life: .3, c: t.rgb || (t.rgb = new THREE.Color(t.def.col).toArray().map(q => q * 1.8)) }); if (f.dead) break; }
           if (t.id === 'bamboo' && t.br === 0 && f.imm <= 0 && !f.d.boss) { f.stun = Math.max(f.stun, .9); f.imm = 3; }
         }
       }
-      f.layers = layers; f.shade += ((layers ? 1 : 0) - f.shade) * Math.min(1, dt * 10); if (f.dead) continue; f._peach = !!has.peach;
+      f.layers = layers; f.shade += ((layers ? 1 : 0) - f.shade) * Math.min(1, dt * 10); if (f.dead || f.st === 'swim') continue; f._peach = !!has.peach;
       const mul = (1 + stack * Math.max(0, layers - 1)) * still;
       for (let i = 0; i < C.length; i += 2) {
         const t = C[i], den = C[i + 1], D = t.def, tr = this.tier(t); let dps = D.dps * LV.dmg[tr];
         if (t.id === 'bamboo') f.slow = Math.max(f.slow, t.br === 0 ? .6 : D.slow + tr * .03);
-        else if (t.id === 'tiger') { if (has.bamboo) { dps *= 1.6; this.combo('wind', f); } if (f.fear > 0 && has.rooster) { dps *= 2; this.combo('jichu', f); } if (t.br === 0 && !f.d.boss && f.hp < f.max * .2) { this.hurt(f, f.hp + 9, t, 'bite'); UI.float(f.x, 1.4, f.z, 'Mauled!', 'hot'); break; } }
+        else if (t.id === 'tiger') { if (has.bamboo) { dps *= 1.6; this.combo('wind', f); } if (f.fear > 0 && has.rooster) { dps *= 2; this.combo('jichu', f); } if (t.br === 0 && !f.d.boss && f.hp < f.max * .2) { this.hurt(f, f.hp + 9, t, 'bite'); UI.float(f.x, 1.4, f.z, say('咬散', 'Mauled!'), 'hot'); break; } }
         else if (t.id === 'peach') { f.mark = 2.5; f.markV = t.br === 0 ? .55 : D.mark + tr * .03; if (t.br === 1) { f.dot = 4; f.dotV = 16 * LV.dmg[tr] * .6; } }
         else if (t.id === 'carp') { if (t.br === 1) dps *= 5; if (has.horse) { dps *= 4; this.combo('lantern', f); } let k = t.br === 0 ? 1 : .5; if (has.peach) { k *= 2; this.combo('spring', f); } f.carp = .7; f.carpV = k; }
+        else if (t.id === 'mine') { const k = t.br === 0 ? 2 : 1, y = D.dye; if (y === 0) { f.dotV = Math.max(f.dot > 0 ? f.dotV : 0, 5 * LV.dmg[tr] * k); f.dot = 3; } else if (y === 1) f.slow = Math.max(f.slow, .28 * k); else if (y === 2) { if (f.carp <= 0) f.carpV = 0; f.carp = .7; f.carpV = Math.max(f.carpV, .35 * k); } else if (y === 3) { f.markV = Math.max(f.mark > 0 ? f.markV : 0, .16 * k); f.mark = Math.max(f.mark, 1.5); } else if (!ult) this.charge(.16 * k * dt); }
         else if (t.id === 'guard') { if (has.tiger) { dps *= 1.6; this.combo('gate', f); } if (f.imm <= 0 && t.held < (t.br === 0 ? 6 : D.hold)) { const k = has.rooster ? 1.5 : 1; if (has.rooster) this.combo('dawn', f); f.stun = Math.max(f.stun, (t.br === 0 ? 2.8 : D.holdT) * k * (f.d.boss ? .3 : 1)); f.imm = 5 + f.stun; t.held++; t.pulse = Math.max(t.pulse, .7); } }
         this.hurt(f, dps * den * mul * dt, t, 'dot'); if (f.dead) break;
       }
@@ -318,7 +339,7 @@ const G = {
       // 走路
       if (f.d.fly) continue; let sp = f.d.v * MAPS[this.map].v * (1 - Math.min(.8, f.slow * (f.d.boss ? .4 : 1))); if (f.id === 'nian' && f.hp < f.max * .5) sp *= 1.45; if (f.stun > 0 || f.cast > 0) sp = 0; else if (f.fear > 0) sp = -f.d.v * 1.15;
       if (f.kv > .02) { f.s -= f.kv * dt; f.kv *= Math.exp(-3.1 * dt); if (Math.random() < dt * 22) W.spark({ k: 1, x: f.x, y: .06, z: f.z, vx: Math.random() - .5, vy: .8, vz: Math.random() - .5, g: 4, s: .08, life: .4, c: [.8, 1, 1.3] }); } f.s = Math.max(0, f.s + sp * dt); f.ph += Math.abs(sp) * dt * 5.4 + dt * 1.2; const q = this.at(f.lane, f.s); f.x = q[0] - q[3] * f.off; f.z = q[1] + q[2] * f.off; const ty = Math.atan2(q[2], q[3]) + (f.fear > 0 ? Math.PI : 0); let dy = ty - f.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); f.yaw += dy * Math.min(1, dt * 7);
-      if (f.s >= this.lanes[f.lane].len - .7) { if (!f.d.leak) { f.dead = .3; UI.toast('The Ingot Thief got away'); continue; } if (this.pack > 0) { this.pushAll(); UI.refresh(); break; } f.dead = .3; this.life -= f.d.leak; W.grade.uniforms.uHurt.value = 1; W.shake = .35; AU.leak(); UI.hurt(f.d.leak); if (f.d.boss) UI.boss(null); if (this.life <= 0) { this.life = 0; this.lose(); return; } }
+      if (f.s >= this.lanes[f.lane].len - .7) { if (!f.d.leak) { f.dead = .3; UI.toast(say('元宝祟溜走了', 'The Ingot Thief got away')); continue; } if (this.pack > 0) { this.pushAll(); UI.refresh(); break; } f.dead = .3; this.life -= f.d.leak; W.grade.uniforms.uHurt.value = 1; W.shake = .35; AU.leak(); UI.hurt(f.d.leak); if (f.d.boss) UI.boss(null); if (this.life <= 0) { this.life = 0; this.lose(); return; } }
     }
     this.towerSkills(dt, ult); this.burns = this.burns.filter(b => { b.t -= dt; if (Math.random() < dt * 26) { const a = Math.random() * TAU, q = Math.random() * b.r; W.spark({ x: b.x + Math.cos(a) * q, y: .1, z: b.z + Math.sin(a) * q, vy: 1.6, s: .2, life: .5, c: [2, .6, .12] }); } return b.t > 0; });
     this.bombs = this.bombs.filter(b => { b.t -= dt; if (b.f && !b.f.dead) { b.x = b.f.x; b.z = b.f.z; } if (b.t <= 0) { this.blast(b.tw, b.x, b.z, b.r, b.dmg, b.burn); return false; } if (Math.random() < .6) W.spark({ x: b.x, y: .4 + b.t, z: b.z, vx: Math.random() - .5, vy: 1.5, vz: Math.random() - .5, s: .16, life: .25, c: [2.6, 1.6, .5] }); return true; });
@@ -333,7 +354,7 @@ const G = {
         const o = { tw: t, f, x: f.x, z: f.z, r: D.r * (t.br === 1 ? 1.5 : 1), dmg: D.blast * dm * (.55 + .45 * (ult ? .8 : t.L[0].den)), burn: t.br === 1 ? 14 * dm : 0 }; this.bombs.push({ ...o, t: .34 }); if (t.br === 0) this.bombs.push({ ...o, t: .72 }); t.cd = cd; t.pulse = 1; AU.fuse();
       } else if (t.id === 'rooster') {
         const k = L.some(f => this.towers.some(o => o.id === 'guard' && o.list.includes(f))) ? 1.5 : 1; for (const f of L) { if (f.d.boss) f.stun = Math.max(f.stun, .5); else { f.fear = (t.br === 0 ? 2.7 : D.fear + this.tier(t) * .2) * k; f.fearHurt = t.br === 0; f.stun = 0; } if (k > 1) this.combo('dawn', f); }
-        t.cd = t.br === 1 ? 4.5 : D.cd; if (t.br === 1 && !ult) this.charge(4); t.pulse = 1.2; AU.crow(); UI.float(t.x, t.h + .5, t.z, 'Cock-a-doodle-doo!', 'big'); W.spark({ k: 2, x: t.x, y: t.h * .7, z: t.z, s: .4, s1: 5, life: .6, c: [1.6, 1.1, .3] });
+        t.cd = t.br === 1 ? 4.5 : D.cd; if (t.br === 1 && !ult) this.charge(4); t.pulse = 1.2; AU.crow(); UI.float(t.x, t.h + .5, t.z, say('喔——', 'Cock-a-doodle-doo!'), 'big'); W.spark({ k: 2, x: t.x, y: t.h * .7, z: t.z, s: .4, s1: 5, life: .6, c: [1.6, 1.1, .3] });
       } else if (t.id === 'tiger' && t.br === 1) { for (const f of L) { const g = this.hurt(f, D.dps * dm * 2.4, t, 'roar'); if (!f.d.boss) f.stun = Math.max(f.stun, .7); if (g) UI.float(f.x, f.d.h * f.r + .3, f.z, Math.round(g), 'hot'); } t.cd = 5; t.pulse = 1.4; W.shake = Math.max(W.shake, .12); AU.roar(.5); }
       else t.cd = .3;
     }
@@ -348,10 +369,10 @@ const G = {
   bossStep(f, dt) {
     f.cd -= dt; f.cast = Math.max(0, (f.cast || 0) - dt); f.mouth = f.cast > 0 ? 1 : 0;
     if (f.id === 'mare') {
-      if (f.cd <= 0 && f.stun <= 0) { f.cast = 3; f.cd = 9.5; this.grab = f; AU.roar(.7); UI.float(f.x, 4, f.z, 'Your lantern is mine', 'big'); for (let i = 0; i < 2; i++) this.spawn('imp', f.lane, Math.max(0, f.s + .6 - i * 1.2)); }
+      if (f.cd <= 0 && f.stun <= 0) { f.cast = 3; f.cd = 9.5; this.grab = f; AU.roar(.7); UI.float(f.x, 4, f.z, say('来拿你的灯', 'Your lantern is mine'), 'big'); for (let i = 0; i < 2; i++) this.spawn('imp', f.lane, Math.max(0, f.s + .6 - i * 1.2)); }
       if (f.cast > 0) { const p = W.lamp.p; for (let i = 0; i < 2; i++) { const u = Math.random(); W.spark({ x: lerp(f.x, p.x, u), y: lerp(2, p.y, u) + Math.sin(u * 6 + this.time * 8) * .3, z: lerp(f.z, p.z, u), s: .2, life: .3, c: [1.1, .3, 1.8] }); } }
     } else if (f.cd <= 0 && f.stun <= 0) {
-      f.cast = 1.3; f.cd = f.hp < f.max * .5 ? 8 : 11; const p = W.lamp.p, dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz) || 1; W.lamp.v.x += dx / d * 26; W.lamp.v.z += dz / d * 26; this.tgt.x = clamp(p.x + dx / d * 5, -13, 13); this.tgt.z = clamp(p.z + dz / d * 5, -8, 8); this.flame = Math.max(.15, this.flame - .4); W.shake = .5; AU.roar(1); UI.float(f.x, 4.2, f.z, 'ROAR!', 'big'); W.spark({ k: 2, x: f.x, y: 1, z: f.z, s: 1, s1: 13, life: .8, c: [.5, 1.2, 1.6] });
+      f.cast = 1.3; f.cd = f.hp < f.max * .5 ? 8 : 11; const p = W.lamp.p, dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz) || 1; W.lamp.v.x += dx / d * 26; W.lamp.v.z += dz / d * 26; this.tgt.x = clamp(p.x + dx / d * 5, -13, 13); this.tgt.z = clamp(p.z + dz / d * 5, -8, 8); this.flame = Math.max(.15, this.flame - .4); W.shake = .5; AU.roar(1); UI.float(f.x, 4.2, f.z, say('吼——！', 'ROAR!'), 'big'); W.spark({ k: 2, x: f.x, y: 1, z: f.z, s: 1, s1: 13, life: .8, c: [.5, 1.2, 1.6] });
       this.towers.map(t => [Math.hypot(t.x - f.x, t.z - f.z), t]).filter(q => q[0] < 5).sort((a, b) => a[0] - b[0]).slice(0, 2).forEach(q => { q[1].stun = 3; });
       for (let i = 0; i < 40; i++) W.spark({ k: 1, x: f.x, y: .5 + Math.random() * 2, z: f.z, vx: dx / d * 9 + (Math.random() - .5) * 8, vy: Math.random() * 2, vz: dz / d * 9 + (Math.random() - .5) * 8, g: 1, s: .1, life: 1, c: [.8, .9, 1.2], vf: 5 });
     }
@@ -361,13 +382,15 @@ const G = {
   sync(dt) {
     const ult = this.ultT > 0, U = W.U; U.uUlt.value += ((ult ? 1 : 0) - U.uUlt.value) * Math.min(1, dt * 7);
     const fogT = this.ev === 'fog' && this.inWave ? 1 : 0; U.uFog.value += (fogT - U.uFog.value) * Math.min(1, dt * 1.1); const sn = W.snow.material.uniforms; sn.uHeavy.value += ((this.ev === 'snow' && (this.inWave || this.state === 'prep') ? 1 : 0) - sn.uHeavy.value) * Math.min(1, dt); sn.uWind.value += dt * (this.wind ? this.wind.x * .016 : .004);
-    let pi = 0; const pt = (x, y, z, I, r, g, b, R) => { if (pi < 8) { U.uPt.value[pi].set(x, y, z, I); U.uPc.value[pi++].set(r, g, b, R); } }; for (const f of this.fires) if (f.t >= 0) pt(f.x, f.y, f.z, 1.0 * Math.pow(1 - f.t / 2, 1.3), ...f.c, 8);
+    let pi = 0; const pt = (x, y, z, I, r, g, b, R) => { if (pi < 10) { U.uPt.value[pi].set(x, y, z, I); U.uPc.value[pi++].set(r, g, b, R); } }; for (const f of this.fires) if (f.t >= 0) pt(f.x, f.y, f.z, 1.0 * Math.pow(1 - f.t / 2, 1.3), ...f.c, 8);
     for (const s of W.stones) { s.k += ((s.lit > 0 ? 1 : 0) - s.k) * Math.min(1, dt * 7); s.fire.uK.value = s.k; s.ring.uK.value = s.k; s.ring.uF.value = s.lit > 0 ? s.lit / this.litMax() : s.cd > 0 ? 1 - s.cd / this.cdMax() : 1; s.ring.uA.value = this.state === 'dawn' || this.state === 'title' ? 0 : 1; if (s.k > .02) pt(s.x, 1.25, s.z, s.k * (.95 + .08 * Math.sin(this.time * 12 + s.x)), 1, .52, .17, 2.9); }
-    for (const t of this.towers) if (t.id === 'horse' && t.stun <= 0) pt(t.x, 1.3, t.z + .3, .55, 1, .72, .3, 1.7); while (pi < 8) U.uPt.value[pi++].w = 0;
+    for (const b of this.boats) if (b && b.x !== undefined) pt(b.x, .75, b.z, .85 * b.k * (.95 + .06 * Math.sin(this.time * 9 + b.s)), 1, .46, .24, 2.3); W.stepRiver(dt, this.boats, !!MAPS[this.map].river);
+    for (const t of this.towers) if (t.id === 'horse' && t.stun <= 0) pt(t.x, 1.3, t.z + .3, .55, 1, .72, .3, 1.7); while (pi < 10) U.uPt.value[pi++].w = 0;
     const night = clamp((this.wave - 10) / 5, 0, 1) * .10; if (this.state === 'dawn') { this.dawnT += dt; U.uDawn.value = clamp(U.uDawn.value + dt / 6, 0, 1); W.lamp.I += (.12 - W.lamp.I) * Math.min(1, dt * .8); } else U.uDawn.value += (night - U.uDawn.value) * Math.min(1, dt);
     if (this.open.some((v, i) => Math.abs(v - this.openT[i]) > .02)) { this.open = this.open.map((v, i) => v + (this.openT[i] - v) * Math.min(1, dt * 2.2)); if (this.open.every((v, i) => Math.abs(v - this.openT[i]) <= .02)) this.open = [...this.openT]; this._bk = (this._bk || 0) - dt; if (this._bk <= 0 || this.open.every((v, i) => v === this.openT[i])) { this._bk = .07; this.bakeOpen(); } }
     W.boyStep(dt, this.auto && ['wave', 'prep'].includes(this.state), this.inWave && this.boyOn());
-    const L = W.lamp; W.ring.material.uniforms.uF.value = this.flame; W.ring.material.uniforms.uUnder.value = this.gifts.under ? 1 : 0; W.ring.material.uniforms.uA.value = this.state === 'dawn' ? 0 : ult ? .15 : 1; W.ring.scale.setScalar(this.gifts.under ? 1.77 : 1);
+    const L = W.lamp; W.lampMesh.material.uniforms.uEmK.value = clamp(L.I / .42, .02, 1);          // 灭灯时灯纸也跟着暗下来
+    W.ring.material.uniforms.uF.value = this.flame; W.ring.material.uniforms.uUnder.value = this.gifts.under ? 1 : 0; W.ring.material.uniforms.uA.value = this.state === 'dawn' ? 0 : ult ? .15 : 1; W.ring.scale.setScalar(this.gifts.under ? 1.77 : 1);
     const draw = (t, k, o, sh, ghost) => { const u = sh.material.uniforms; if (ult && !ghost) { const a = t.ox + this.time * 2.6 * (t.uid % 2 ? 1 : -1); u.uL.value.set(t.x + Math.cos(a) * 6, Math.max(t.h * 1.35, 4.4), t.z + Math.sin(a) * 6); u.uA.value += (1 - u.uA.value) * Math.min(1, dt * 6); } else { u.uL.value.set(o.lx, o.ly, o.lz); u.uA.value = clamp(L.I * 1.3, 0, 1); } u.uT.value.set(t.x, t.z); u.uS.value.set(t.w, t.h); u.uDen.value = o.den; u.uPulse.value = t.pulse || 0; u.uUlt.value = U.uUlt.value; };
     const pose = t => { const a = Math.atan2(L.p.x - t.x, L.p.z - t.z); t.v.o.position.set(t.x, 0, t.z); t.yaw = lerp(t.yaw || 0, .5 * Math.sin(2 * a), Math.min(1, dt * 10)); t.v.p.rotation.set(-.34, t.yaw, 0); };
     for (const t of this.towers) {
