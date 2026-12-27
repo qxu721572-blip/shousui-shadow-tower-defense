@@ -35,3 +35,6 @@ then open http://localhost:8000
 Concept, direction and playtesting by the creator. All code, the 3D scene, the canvas-drawn paper-cut art, procedural models, and the Web Audio music and sound were written with Claude (Anthropic). No external images or audio files are used.
 
 Fonts: LXGW WenKai, Ma Shan Zheng and Cinzel, under the SIL Open Font License. three.js is MIT licensed.
+
+## License
+Code: MIT (see LICENSE). three.js is MIT; the bundled fonts are under the SIL Open Font License 1.1.
