@@ -32,6 +32,6 @@ then open http://localhost:8000
 | ![](docs/05-lights-out.jpg) | ![](docs/06-lake-pavilion-nian.jpg) |
 
 ## Credits
-Concept, direction and playtesting by Ness. All code, the 3D scene, the canvas-drawn paper-cut art, procedural models, and the Web Audio music and sound were written with Claude (Anthropic). No external images or audio files are used.
+Concept, direction and playtesting by the creator. All code, the 3D scene, the canvas-drawn paper-cut art, procedural models, and the Web Audio music and sound were written with Claude (Anthropic). No external images or audio files are used.
 
 Fonts: LXGW WenKai, Ma Shan Zheng and Cinzel, under the SIL Open Font License. three.js is MIT licensed.
